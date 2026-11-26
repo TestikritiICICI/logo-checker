@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ICICI Logo Checker</title>
+<meta name="theme-color" content="#B02A30">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Logo Checker">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23EC7E1C'/%3E%3Cstop offset='1' stop-color='%23BC2E29'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M18 33l9 9 19-20' stroke='white' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#F6F4F1; --card:#FFFFFF; --ink:#1D1B19; --muted:#6B6560; --line:#E6E1DB;
+  --brand:#B02A30; --brand2:#EC7E1C;
+  --pass:#1E7B46; --pass-bg:#E6F4EC; --warn:#9A5B00; --warn-bg:#FFF3DC; --fail:#B3261E; --fail-bg:#FDE8E6; --na:#8C857E;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141210; --card:#1E1B19; --ink:#F2EEEA; --muted:#A79F98; --line:#34302C;
+  --pass:#6BD49A; --pass-bg:#173226; --warn:#F2B654; --warn-bg:#382A12; --fail:#FF8A80; --fail-bg:#3A1A18; --na:#7D766F; --shadow:none;
+}}
+:root[data-theme="dark"]{
+  --bg:#141210; --card:#1E1B19; --ink:#F2EEEA; --muted:#A79F98; --line:#34302C;
+  --pass:#6BD49A; --pass-bg:#173226; --warn:#F2B654; --warn-bg:#382A12; --fail:#FF8A80; --fail-bg:#3A1A18; --na:#7D766F; --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:1280px;margin:0 auto;padding:0 16px 48px}
+header{display:flex;align-items:center;gap:12px;padding:16px 0 12px}
+.mark{width:40px;height:40px;border-radius:10px;background:linear-gradient(#EC7E1C,#BC2E29);display:grid;place-items:center;flex:none}
+header h1{font-size:19px;margin:0;line-height:1.2}
+header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.offline{margin-left:auto;font-size:12px;color:var(--pass);background:var(--pass-bg);padding:4px 10px;border-radius:99px;white-space:nowrap}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--line);border-radius:16px;background:var(--card);padding:22px 16px;text-align:center;cursor:pointer;transition:border-color .15s}
+.drop.over,.drop:hover{border-color:var(--brand2)}
+.drop strong{font-size:16px}
+.drop span{color:var(--muted);font-size:13px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:9px 14px;border-radius:10px;cursor:pointer;min-height:40px}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn:active{transform:translateY(1px)}
+.btn.small{font-size:13px;padding:6px 10px;min-height:34px}
+[hidden]{display:none!important}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.toolbar .sum{margin-right:auto;font-weight:600}
+details.ref{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:14px 0;box-shadow:var(--shadow)}
+details.ref summary{padding:12px 16px;font-weight:600;cursor:pointer}
+details.ref .body{padding:0 16px 14px;color:var(--muted);font-size:14px}
+details.ref ul{margin:6px 0;padding-left:18px}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;border:1px solid rgba(0,0,0,.15)}
+.list{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.card-head .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+.pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;letter-spacing:.02em}
+.pill.pass{color:var(--pass);background:var(--pass-bg)}
+.pill.warn{color:var(--warn);background:var(--warn-bg)}
+.pill.fail{color:var(--fail);background:var(--fail-bg)}
+.pill.busy{color:var(--muted);background:var(--bg)}
+.card-body{display:grid;grid-template-columns:1fr;gap:0}
+@media (min-width:900px){.card-body{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.viewer{position:sticky;top:8px}}
+.viewer{padding:12px;position:relative}
+.viewer canvas{background:repeating-conic-gradient(var(--bg) 0 25%,var(--card) 0 50%) 0 0/16px 16px;box-shadow:0 0 0 1px var(--line)}
+.viewer canvas{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:6px;touch-action:auto}
+.viewer.drawing canvas{touch-action:none;cursor:crosshair;outline:3px solid var(--brand2)}
+.hint{font-size:13px;color:var(--muted);padding:8px 2px 0;text-align:center}
+.viewer-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding-top:10px}
+.report{padding:12px 14px 16px;min-width:0}
+.unit{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.unit h3{margin:0;font-size:14px;padding:9px 12px;display:flex;align-items:center;gap:8px;background:var(--bg)}
+.unit h3 .tag{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:#fff;font-size:12px;flex:none}
+.unit h3 .meta{margin-left:auto;font-weight:400;color:var(--muted);font-size:12px}
+.comments{margin:0;padding:8px 12px 4px;list-style:none}
+.comments li{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.comments li:last-child{border-bottom:0}
+.ico{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;margin-top:1px}
+.ico.fail{background:var(--fail-bg);color:var(--fail)} .ico.warn{background:var(--warn-bg);color:var(--warn)} .ico.pass{background:var(--pass-bg);color:var(--pass)} .ico.na{background:var(--bg);color:var(--na)}
+.comments b{font-weight:600}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:4px 10px;padding:6px 12px 12px;font-size:13px;color:var(--muted)}
+.checks div{display:flex;align-items:center;gap:6px;min-width:0}
+.checks div span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.params{margin:0 12px 10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.params summary{padding:8px 10px;font-size:13px;font-weight:600;cursor:pointer;background:var(--bg)}
+.params table{width:100%;border-collapse:collapse;font-size:12.5px}
+.params th{text-align:left;font-weight:600;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line)}
+.params td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.params tr:last-child td{border-bottom:0}
+.params td:last-child{width:28px}
+.params tr.fail td:nth-child(2){color:var(--fail);font-weight:600}.params tr.warn td:nth-child(2){color:var(--warn);font-weight:600}
+.measures{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 12px 10px;font-size:12px;color:var(--muted)}
+.none{padding:14px;border-radius:12px;background:var(--fail-bg);color:var(--fail);font-size:14px}
+.empty{color:var(--muted);text-align:center;padding:28px 0;font-size:14px}
+.note{font-size:12px;color:var(--muted);padding:2px 12px 10px}
+@media print{
+  header .offline,.drop,.toolbar,.viewer-actions,.hint,details.ref{display:none!important}
+  body{background:#fff}.card{break-inside:avoid;box-shadow:none}.card-body{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div>
+    <div><h1>ICICI Logo Checker</h1><p>Checks the ICICI Bank logo unit and offer strip against the brand reference</p></div>
+    <span class="offline" id="offline">Works offline</span>
+  </header>
+
+  <label class="drop" id="drop">
+    <input id="file" type="file" accept="image/*" multiple hidden>
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--brand2)"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <strong>Upload creatives</strong>
+    <span>Tap to choose images (JPG / PNG). You can pick several. Nothing leaves your phone.</span>
+  </label>
+
+  <div class="toolbar" id="toolbar" hidden>
+    <span class="sum" id="sum"></span>
+    <button class="btn small" id="copyAll">Copy comments</button>
+    <button class="btn small" id="print">Save as PDF</button>
+    <button class="btn small" id="clear">Clear all</button>
+  </div>
+
+  <details class="ref">
+    <summary>What the tool checks</summary>
+    <div class="body">
+      <ul>
+        <li><b>Proportion</b>: the logo isn't stretched or squashed. The width-to-height ratio of the "i ICICI Bank" wordmark must match the master logo.</li>
+        <li><b>Artwork and font</b>: the wordmark shape (letters, italic slant, letter spacing) is compared with the master artwork.</li>
+        <li><b>"i" symbol and glow</b>: the maroon "i" disc is present, with the soft pale glow around it as in the manual. A missing glow, or an extra or oversized glow, fails.</li>
+        <li><b>Band</b>: a plain rectangle with square corners and no white border or outline, inside or outside.</li>
+        <li><b>Colours</b>: the wordmark is pure white and the box uses the ICICI gradient: <span class="swatch" style="background:#EC7E1C"></span> orange #EC7E1C at the top to <span class="swatch" style="background:#BC2E29"></span> red #BC2E29 at the bottom. A flat fill or an upside-down gradient fails.</li>
+        <li><b>Grid (as per manual)</b>: the wordmark is 68% of the band height, with a top gap of about 21% and a bottom gap of about 25% of the logo height, and a left gap of about 55%. In offer strips, the divider sits 20–45% of the logo height after "Bank", runs 55–85% of the strip height, and the offer text starts 12–28% of the strip height after it.</li>
+        <li><b>Offer strip</b>: a thin white vertical divider after "Bank", then white offer text left-aligned after the divider and kept inside the strip. "T&amp;Cs apply." sits bottom-right or vertically on the right edge.</li>
+        <li><b>Placement</b>: the unit isn't cut off by the edge of the creative, is big enough to read, has clear space around it and stands out from the background.</li>
+        <li><b>Offer text font</b>: can't be identified reliably from an image, so check it by eye. The reference uses a clean rounded sans-serif in white, with the offer value in bold.</li>
+      </ul>
+      If the tool misses the logo, or picks the wrong thing, tap <b>Mark logo manually</b> and drag a box around the logo unit.
+    </div>
+  </details>
+
+  <div class="list" id="list"><div class="empty" id="empty">No creatives yet. Upload one to start.</div></div>
+</div>
+
+<script>
+/* ICICI Bank logo unit checker – analysis core (no dependencies, works in browser + node) */
+(function (root) {
+  'use strict';
+
+  // Reference values measured from the reference manual + approved creatives.
+  const REF = {
+    wordAspect: 0, // filled by calibrate / constants below
+    grid: null,    // wordmark shape grid (GW x GH), filled below
+    topHex: '#EC7E1C',
+    botHex: '#BC2E29',
+  };
+  const GW = 96, GH = 16;
+
+  /* ---------- colour helpers ---------- */
+  function hsv(r, g, b) {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let h = 0;
+    if (d) {
+      if (mx === r) h = ((g - b) / d) % 6;
+      else if (mx === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60; if (h < 0) h += 360;
+    }
+    return { h, s: mx ? d / mx : 0, v: mx / 255 };
+  }
+  function hex(c) { return '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase(); }
+  function fromHex(h) { return [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); }
+  function lab(c) {
+    let [r, g, b] = c.map(v => { v /= 255; return v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92; });
+    let x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047, y = r * 0.2126 + g * 0.7152 + b * 0.0722, z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+    const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+    x = f(x); y = f(y); z = f(z);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+  function dE(a, b) { const A = lab(a), B = lab(b); return Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]); }
+  function hueDist(a, b) { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
+
+  const isBrand = (r, g, b) => r >= 150 && r - g >= 55 && r - b >= 85 && g >= b - 35;
+  const isLight = (r, g, b) => (0.299 * r + 0.587 * g + 0.114 * b) > 160 && b >= 100 && r - b < 140;
+  const isMaroon = (r, g, b) => r >= 80 && r <= 200 && g < 75 && b < 85 && r - g > 60;
+
+  /* ---------- classification + components ---------- */
+  function classify(img) {
+    const { data, width: W, height: H } = img, N = W * H, cls = new Uint8Array(N);
+    for (let i = 0, p = 0; i < N; i++, p += 4) {
+      const r = data[p], g = data[p + 1], b = data[p + 2];
+      if (isBrand(r, g, b)) cls[i] = 1; else if (isLight(r, g, b)) cls[i] = 2; else if (isMaroon(r, g, b)) cls[i] = 3; else if (0.299 * r + 0.587 * g + 0.114 * b > 150) cls[i] = 4;
+    }
+    return cls;
+  }
+
+  function components(cls, W, H, val) {
+    const lab = new Int32Array(W * H), stack = new Int32Array(W * H), comps = [];
+    let n = 0;
+    for (let s = 0; s < W * H; s++) {
+      if (cls[s] !== val || lab[s]) continue;
+      n++; let sp = 0; stack[sp++] = s; lab[s] = n;
+      let cnt = 0, x0 = W, y0 = H, x1 = 0, y1 = 0;
+      while (sp) {
+        const i = stack[--sp], x = i % W, y = (i - x) / W; cnt++;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = y + dy; if (yy < 0 || yy >= H) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx; if (xx < 0 || xx >= W) continue;
+            const j = yy * W + xx;
+            if (cls[j] === val && !lab[j]) { lab[j] = n; stack[sp++] = j; }
+          }
+        }
+      }
+      comps.push({ id: n, cnt, x0, y0, x1, y1 });
+    }
+    return { lab, comps };
+  }
+
+  /* ---------- wordmark grid (shape fingerprint) ---------- */
+  function wordGrid(cls, W, box) {
+    const g = new Float32Array(GW * GH), bw = box.x1 - box.x0 + 1, bh = box.y1 - box.y0 + 1;
+    for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
+      const xa = box.x0 + Math.floor(gx * bw / GW), xb = box.x0 + Math.max(Math.floor((gx + 1) * bw / GW), Math.floor(gx * bw / GW) + 1);
+      const ya = box.y0 + Math.floor(gy * bh / GH), yb = box.y0 + Math.max(Math.floor((gy + 1) * bh / GH), Math.floor(gy * bh / GH) + 1);
+      let c = 0, t = 0;
+      for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) { t++; { const v = cls[y * W + x]; if (v === 2 || v === 4) c++; } }
+      g[gy * GW + gx] = t ? c / t : 0;
+    }
+    return g;
+  }
+  function pool(g) { // 2x2 average -> half resolution (for small logos)
+    const o = new Float32Array((GW / 2) * (GH / 2));
+    for (let y = 0; y < GH / 2; y++) for (let x = 0; x < GW / 2; x++)
+      o[y * GW / 2 + x] = (g[(2 * y) * GW + 2 * x] + g[(2 * y) * GW + 2 * x + 1] + g[(2 * y + 1) * GW + 2 * x] + g[(2 * y + 1) * GW + 2 * x + 1]) / 4;
+    return o;
+  }
+  function gridSim(a, b) {
+    let num = 0, den = 0;
+    for (let i = 0; i < a.length; i++) { num += Math.min(a[i], b[i]); den += Math.max(a[i], b[i]); }
+    return den ? num / den : 0;
+  }
+
+  /* ---------- per-unit analysis ---------- */
+  function analyseUnit(img, cls, lab, comp) {
+    const { data, width: W, height: Himg } = img;
+    const { x0, y0, x1, y1 } = comp, h = y1 - y0 + 1, w = x1 - x0 + 1;
+    const issues = [], metrics = {};
+    const add = (level, area, msg) => issues.push({ level, area, msg });
+    const params = metrics.params = [];
+    const P = (name, value, ref, ok) => params.push({ name, value, ref, ok });
+    const pct = v => Math.round(v * 100) + '%';
+    const L = (x, y) => { const v = cls[y * W + x]; return v === 2 || v === 4; };
+
+    // column stats (ignore the outermost anti-aliased rows/cols of the box)
+    const e = Math.max(2, Math.round(0.05 * h)), iy0 = y0 + e, iy1 = y1 - e;
+    const colRun = new Int32Array(w), colCnt = new Int32Array(w);
+    for (let x = x0; x <= x1; x++) {
+      let run = 0, best = 0, c = 0;
+      if (x >= x0 + e && x <= x1 - e) for (let y = iy0; y <= iy1; y++) { if (L(x, y)) { run++; c++; if (run > best) best = run; } else run = 0; }
+      colRun[x - x0] = best; colCnt[x - x0] = c;
+    }
+    const minCol = Math.max(1, Math.round(0.03 * h));
+
+    // --- wordmark start + height (taken from the first ~2.5 logo-heights, i.e. the "i" symbol and "ICIC")
+    let xs = -1;
+    for (let x = x0; x <= x1; x++) if (colCnt[x - x0] >= minCol) { xs = x; break; }
+    if (xs < 0) {
+      add('fail', 'Wordmark', 'No white "ICICI Bank" wordmark found inside the orange unit. The wordmark must be white.');
+      return { box: comp, issues, metrics };
+    }
+    const rowsOf = (xa, xb) => {
+      let a = -1, b = -1;
+      for (let y = iy0; y <= iy1; y++) { let c = 0; for (let x = xa; x <= xb; x++) if (L(x, y)) c++; if (c >= 2) { if (a < 0) a = y; b = y; } }
+      return [a, b];
+    };
+    let [ys, ye] = rowsOf(xs, Math.min(x1 - e, xs + Math.round(2.5 * h)));
+    const wH0 = ye - ys + 1;
+    const expW = (REF.wordAspect || 8.8) * wH0;
+
+    // --- divider: thin tall vertical light line with clear columns either side, after the wordmark
+    let divider = null;
+    const maxT = Math.max(3, Math.round(0.08 * h)), g = Math.max(2, Math.round(0.08 * h));
+    // "ridge" run: pixels clearly brighter than pixels a few columns either side (catches faint 1px lines too)
+    const lum = (x, y) => { const p = (y * W + x) * 4; return 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2]; };
+    const dd = maxT + 1, ridge = new Int32Array(w);
+    const dFrom = Math.max(0, Math.round(xs - x0 + (wH0 < 24 ? 0.97 : 0.8) * expW));
+    for (let i = Math.max(dFrom, dd); i < w - dd; i++) {
+      let run = 0, best = 0; const x = x0 + i;
+      for (let y = iy0; y <= iy1; y++) {
+        const v = lum(x, y);
+        if (L(x, y) || v - Math.max(lum(x - dd, y), lum(x + dd, y)) > 22) { run++; if (run > best) best = run; } else run = 0;
+      }
+      ridge[i] = Math.max(best, colRun[i]);
+    }
+    for (let i = dFrom; i < w; i++) {
+      if (ridge[i] < 0.42 * h) continue;
+      let j = i; while (j + 1 < w && ridge[j + 1] >= 0.42 * h) j++;
+      const t = j - i + 1;
+      if (t <= maxT) {
+        let ok = true;
+        for (let k = 2; k <= g + 1 && ok; k++) {
+          if (i - k >= 0 && colRun[i - k] >= 0.3 * h) ok = false;
+          if (j + k < w && colRun[j + k] >= 0.3 * h) ok = false;
+        }
+        if (ok) { let r = 0; for (let q = i; q <= j; q++) r = Math.max(r, ridge[q]); divider = { x0: x0 + i, x1: x0 + j, run: r }; break; }
+      }
+      i = j;
+    }
+
+    // --- wordmark end: last light column before a big gap (or the divider)
+    const regionEnd = divider ? divider.x0 - 1 : x1;
+    let we = xs, gap = 0;
+    const stopGap = Math.max(4, (divider ? 0.6 : 0.45) * wH0);
+    for (let x = xs; x <= regionEnd; x++) {
+      if (colCnt[x - x0] >= minCol) { we = x; gap = 0; }
+      else { gap++; if (gap > stopGap) break; }
+    }
+    [ys, ye] = rowsOf(xs, we);
+    const word = { x0: xs, x1: we, y0: ys, y1: ye }, wW = we - xs + 1, wH = ye - ys + 1;
+    metrics.wordmark = word;
+    metrics.unitPx = { w, h };
+
+    // --- stretch / squash
+    const aspect = wW / wH;
+    metrics.aspect = aspect;
+    if (REF.wordAspect) {
+      const dev = aspect / REF.wordAspect - 1, tol = Math.max(0.04, 2 / wH);
+      metrics.aspectDev = dev;
+      if (Math.abs(dev) > tol) {
+        const pct = Math.round(Math.abs(dev) * 100);
+        add('fail', 'Proportion', dev > 0
+          ? `Logo looks stretched horizontally (or squashed vertically) by about ${pct}%. Width-to-height ratio is ${aspect.toFixed(2)}; it should be ${REF.wordAspect.toFixed(2)}. Resize the logo only with the proportions locked.`
+          : `Logo looks squashed horizontally (or stretched vertically) by about ${pct}%. Width-to-height ratio is ${aspect.toFixed(2)}; it should be ${REF.wordAspect.toFixed(2)}. Resize the logo only with the proportions locked.`);
+      }
+      P('Logo width : height', aspect.toFixed(2), REF.wordAspect.toFixed(2) + ' ±' + (tol * 100).toFixed(0) + '%', Math.abs(dev) > tol ? 'fail' : Math.abs(dev) > tol * 0.6 ? 'warn' : 'pass');
+      if (Math.abs(dev) <= tol && Math.abs(dev) > tol * 0.6) {
+        add('warn', 'Proportion', `Logo proportions are slightly off (${(dev * 100).toFixed(1)}%). This may be image compression, but check that the logo wasn't resized unevenly.`);
+      }
+    }
+
+    // --- shape vs reference
+    if (REF.grid) {
+      const gw = wordGrid(cls, W, word);
+      const sim = wH < 30 ? gridSim(pool(gw), pool(REF.grid)) : gridSim(gw, REF.grid);
+      metrics.shape = sim;
+      const minSim = wH < 22 ? 0.5 : 0.58;
+      if (sim < minSim) add('fail', 'Artwork', `The wordmark doesn't match the official logo artwork (match ${Math.round(sim * 100)}%). The letters, font, italic slant or "i" symbol look changed. Use the original logo file.`);
+      else if (sim < minSim + 0.08) add('warn', 'Artwork', `The wordmark only partly matches the official artwork (match ${Math.round(sim * 100)}%). Check that the font or letter spacing hasn't been changed.`);
+    }
+
+    // --- "i" symbol (maroon disc) at the left of the wordmark
+    let mar = 0, tot = 0;
+    for (let y = ys + Math.round(0.25 * wH); y <= ye - Math.round(0.25 * wH); y++) for (let x = xs; x <= Math.min(we, xs + Math.round(0.9 * wH)); x++) {
+      const p = (y * W + x) * 4, r = data[p], g = data[p + 1], b = data[p + 2]; tot++;
+      if (r > 90 && g < 72 && r - g > 60 && b < 110) mar++;
+    }
+    metrics.symbolMaroon = tot ? mar / tot : 0;
+    // glow: pale warm halo around the "i" disc (pure white "i" stroke excluded)
+    let glow = 0, gt = 0;
+    for (let y = ys; y <= ye; y++) for (let x = xs; x <= Math.min(we, xs + Math.round(0.9 * wH)); x++) {
+      const p = (y * W + x) * 4, r = data[p], g = data[p + 1], b = data[p + 2]; gt++;
+      if (0.299 * r + 0.587 * g + 0.114 * b > 165 && r - b >= 35 && r - b <= 160 && g >= 120) glow++;
+    }
+    metrics.glow = gt ? glow / gt : 0;
+    if (metrics.symbolMaroon < 0.05) add('fail', 'Symbol', 'The maroon "i" symbol at the start of the logo is missing or recoloured.');
+    P('"i" symbol (maroon disc)', pct(metrics.symbolMaroon) + ' of symbol area', 'present (≈30–40%)', metrics.symbolMaroon < 0.05 ? 'fail' : 'pass');
+    // glow around the "i" symbol (iMan)
+    const gl = metrics.glow;
+    let gs = 'pass';
+    if (gl < 0.05) { gs = 'fail'; add('fail', 'Glow', 'The soft light glow around the "i" symbol is missing. The manual\'s logo has a pale glow around the maroon "i" disc. Use the original logo artwork.'); }
+    else if (gl > (wH < 30 ? 0.4 : 0.22)) { gs = 'fail'; add('fail', 'Glow', `The glow around the "i" symbol is much stronger or larger than in the manual (${pct(gl)} of the symbol area vs about 12%). Don't add extra glow or outer glow effects.`); }
+    else if (wH >= 30 && gl < 0.07) { gs = 'warn'; add('warn', 'Glow', 'The glow around the "i" symbol looks weaker than in the manual. Check that the original logo artwork was used.'); }
+    P('Glow around "i" symbol', pct(gl) + ' of symbol area', '≈12% (soft pale halo)', gs);
+
+    // --- wordmark colour (core pixels only)
+    const core = coreMean(img, cls, word, xs, we, ys, ye);
+    metrics.wordColour = core;
+    if (core) {
+      const s = Math.max(...core) - Math.min(...core);
+      if (Math.min(...core) < 215 || s > 35) add('fail', 'Colour', `Wordmark colour is ${hex(core)}. It must be pure white (#FFFFFF).`);
+    }
+
+    // --- background gradient colours (pixels of this unit component only)
+    const band = Math.max(1, Math.round(0.22 * h));
+    const top = meanOf(img, lab, comp.id, x0, x1, y0, y0 + band - 1);
+    const bot = meanOf(img, lab, comp.id, x0, x1, y1 - band + 1, y1);
+    metrics.top = top; metrics.bot = bot;
+    if (top && bot) {
+      const ht = hsv(...top), hb = hsv(...bot);
+      const dTop = dE(top, fromHex(REF.topHex)), dBot = dE(bot, fromHex(REF.botHex));
+      metrics.dTop = dTop; metrics.dBot = dBot;
+      if (hueDist(ht.h, hb.h) < 6 && Math.abs(ht.v - hb.v) < 0.06)
+        add('fail', 'Gradient', `The background is a flat colour (${hex(top)}). The logo unit must use the orange-to-red gradient (orange at the top, red at the bottom).`);
+      else if (hb.h > ht.h + 4 && hb.h < 90)
+        add('fail', 'Gradient', `The gradient is upside down: the top is redder (${hex(top)}) than the bottom (${hex(bot)}). Orange should be at the top and red at the bottom.`);
+      const cF = wH >= 30 ? 20 : 28, cW = wH >= 30 ? 12 : 20;
+      P('Gradient top colour', hex(top), REF.topHex + ' (ΔE ≤ ' + cW + ')', dTop > cF ? 'fail' : dTop > cW ? 'warn' : 'pass');
+      P('Gradient bottom colour', hex(bot), REF.botHex + ' (ΔE ≤ ' + cW + ')', dBot > cF ? 'fail' : dBot > cW ? 'warn' : 'pass');
+      if (dTop > cF) add('fail', 'Colour', `Top of the gradient is ${hex(top)}; it should be about ${REF.topHex} (ICICI orange). Difference ΔE ${dTop.toFixed(0)}.`);
+      else if (dTop > cW) add('warn', 'Colour', `Top of the gradient (${hex(top)}) is a little off the reference orange ${REF.topHex} (ΔE ${dTop.toFixed(0)}). This may be screen or export colour shift.`);
+      if (dBot > cF) add('fail', 'Colour', `Bottom of the gradient is ${hex(bot)}; it should be about ${REF.botHex} (ICICI red). Difference ΔE ${dBot.toFixed(0)}.`);
+      else if (dBot > cW) add('warn', 'Colour', `Bottom of the gradient (${hex(bot)}) is a little off the reference red ${REF.botHex} (ΔE ${dBot.toFixed(0)}). This may be screen or export colour shift.`);
+    }
+
+    // --- padding of wordmark inside the box
+    let pt = -1, pb = -1;
+    for (let y = iy0; y <= iy1; y++) { let c = 0; for (let x = xs; x <= we; x++) if (L(x, y)) c++; if (c >= 2 && c < 0.85 * (we - xs + 1)) { if (pt < 0) pt = y; pb = y; } }
+    const padL = (xs - x0) / wH, padT = (pt - y0) / wH, padB = (y1 - pb) / wH;
+    metrics.pad = { l: padL, t: padT, b: padB };
+    // Manual: wordmark = 68% of band height, top gap ≈21%, bottom gap ≈25%, left gap ≈55% of wordmark height
+    const fill = wH / h, fTol = 0.05 + 1.5 / h, nT = 2 / wH;
+    let fs = 'pass';
+    if (fill < 0.68 - fTol) { fs = 'fail'; add('fail', 'Grid', `The logo is too small for its band: the wordmark is ${pct(fill)} of the band height; the manual has 68%. Reduce the band height or enlarge the logo (proportions locked).`); }
+    else if (fill > 0.68 + fTol) { fs = 'fail'; add('fail', 'Grid', `The logo is too big for its band: the wordmark is ${pct(fill)} of the band height; the manual has 68%. Keep the standard padding above and below the logo.`); }
+    P('Logo height in band', pct(fill), '68% ±' + Math.round(fTol * 100) + '%', fs);
+    const off = (padB - padT) - 0.04, oTol = 0.1 + nT;
+    let vs = 'pass';
+    if (Math.abs(off) > oTol) { vs = 'fail'; add('fail', 'Grid', `The logo isn't positioned vertically as in the manual (top gap ${pct(padT)}, bottom gap ${pct(padB)} of logo height; manual ≈21% and ≈25%). ${off > 0 ? 'Move the logo down.' : 'Move the logo up.'}`); }
+    P('Top / bottom gap', pct(padT) + ' / ' + pct(padB), '≈21% / ≈25%', vs);
+    let ls = 'pass';
+    if (padL < 0.4 - nT) { ls = 'fail'; add('fail', 'Grid', `The logo starts too close to the left edge of the band (gap ${pct(padL)} of logo height; manual ≈55%).`); }
+    else if (padL > 0.8 + nT) { ls = 'fail'; add('fail', 'Grid', `There is too much space before the logo in the band (gap ${pct(padL)} of logo height; manual ≈55%).`); }
+    else if (padL < 0.45 || padL > 0.7) { ls = 'warn'; add('warn', 'Grid', `The left gap before the logo (${pct(padL)} of logo height) differs a little from the manual (≈55%).`); }
+    P('Left gap before logo', pct(padL), '≈55% of logo height', ls);
+
+    // --- offer strip
+    const extra = x1 - we;
+    metrics.isStrip = !!divider || extra > 0.9 * h;
+    if (metrics.isStrip) {
+      if (!divider) {
+        add('fail', 'Divider', 'This is an offer strip, but the thin white vertical divider between the logo and the offer text is missing.');
+      } else {
+        const dGap = (divider.x0 - we) / wH, dLen = divider.run / h;
+        metrics.divider = { gap: dGap, len: dLen };
+        let g1 = 'pass', g2 = 'pass';
+        if (dGap < 0.12) { g1 = 'fail'; add('fail', 'Divider', 'The divider sits too close to the logo. Leave clear space between "Bank" and the divider (manual ≈20–45% of logo height).'); }
+        else if (dGap > 0.75) { g1 = 'fail'; add('fail', 'Divider', `The divider is too far from the logo (${pct(dGap)} of logo height; manual ≈20–45%).`); }
+        if (dLen < 0.45) { g2 = 'fail'; add('fail', 'Divider', `The divider is too short (${pct(dLen)} of the strip height). In the manual it runs 55–85% of the strip height.`); }
+        else if (dLen < 0.5) { g2 = 'warn'; add('warn', 'Divider', `The divider is a little short (${pct(dLen)} of the strip height; manual 55–85%).`); }
+        P('Gap logo → divider', pct(dGap) + ' of logo height', '≈20–45%', g1);
+        P('Divider length', pct(dLen) + ' of strip height', '≈55–85%', g2);
+        const dc = brightest(img, divider.x0, divider.x1, iy0, iy1);
+        if (dc && divider.x1 - divider.x0 >= 2 && (dc[2] < 140 || dc[1] < 160)) add('fail', 'Divider', `The divider colour is ${hex(dc)}; it should be white.`);
+      }
+      const tx0 = divider ? divider.x1 + Math.max(3, Math.round(0.04 * h)) : we + 1;
+      let tStart = -1, tEnd = -1;
+      // small text blurs into the band colour, so use brightness here rather than the strict "white" class
+      const bright = (x, y) => { const q = (y * W + x) * 4; return 0.299 * data[q] + 0.587 * data[q + 1] + 0.114 * data[q + 2] > 180; };
+      for (let x = tx0; x <= x1 - e; x++) { let c = 0; for (let y = iy0; y <= iy1; y++) if (bright(x, y)) c++; if (c >= 1) { if (tStart < 0) tStart = x; tEnd = x; } }
+      if (tStart < 0) add('fail', 'Offer text', 'The offer strip has no offer text, or the text is not white.');
+      else {
+        const tc = coreMean(img, cls, null, tStart, tEnd, y0, y1);
+        if (tc && (tc[2] < 150 || tc[1] < 170)) add('fail', 'Offer text', `The offer text colour is ${hex(tc)}; it should be white.`);
+        else if (tc && !tc.thin && Math.min(...tc) < 190) add('warn', 'Offer text', `The offer text reads as ${hex(tc)} (slightly off-white). Small text often picks up colour from image compression; make sure it's set to white.`);
+        if (divider) {
+          const tg = (tStart - divider.x1) / h;
+          metrics.textGap = tg;
+          let t1 = 'pass';
+          if (tg < 0.04) { t1 = 'fail'; add('fail', 'Offer text', 'The offer text touches the divider. Leave a small gap after the divider (manual ≈12–28% of strip height).'); }
+          else if (tg > 0.5) { t1 = 'fail'; add('fail', 'Offer text', `The offer text starts too far from the divider (${pct(tg)} of strip height; manual ≈12–28%). Left-align it just after the divider.`); }
+          P('Gap divider → offer text', pct(tg) + ' of strip height', '≈12–28%', t1);
+        }
+        // T&C detection (small line bottom-right, or vertical line at right edge)
+        metrics.tnc = detectTnC(cls, W, tStart, tEnd, y0, y1, h);
+        if (!metrics.tnc) add('warn', 'T&C', '"T&Cs apply." was not found inside the strip. The reference places it bottom-right (or vertically on the right edge). If T&Cs are shown elsewhere on the creative, ignore this.');
+      }
+    }
+
+    // --- placement / size
+    if (x0 <= 1 || y0 <= 1 || x1 >= W - 2 || y1 >= Himg - 2) add('fail', 'Placement', 'The logo unit is cut off by the edge of the creative.');
+    if (wH < 14) add('warn', 'Size', `The logo is very small (wordmark ${wH}px tall at this resolution) and may not be legible.`);
+
+    // --- clear space + separation from background
+    metrics.border = borderStats(img, x0, y0, x1, y1, h);
+    const frame = innerFrame(cls, W, x0, y0, x1, y1, h);
+    metrics.frame = frame;
+    let bs = 'pass', bTxt = 'none';
+    if (metrics.border.bordered.length || frame.length) {
+      bs = 'fail'; bTxt = 'white line on ' + [...new Set([...metrics.border.bordered, ...frame])].join(', ');
+      add('fail', 'Border', `The orange band has a white border/outline (${[...new Set([...metrics.border.bordered, ...frame])].join(', ')} edge). The manual's band has no border: remove the stroke.`);
+    } else if (!metrics.border.judgeable) bTxt = 'none (white background: outer edge can\'t be judged)';
+    P('White border around band', bTxt, 'none', bs);
+    if (h >= 40) {
+      // right-hand corners of an offer strip can hold "T&Cs apply.", so only the logo side is checked there
+      const corners = cornerStats(lab, comp.id, W, x0, y0, x1, y1, h, !metrics.isStrip);
+      metrics.corners = corners;
+      let cs = 'pass';
+      if (corners < 0.6) { cs = 'fail'; add('fail', 'Shape', 'The band has rounded or cut corners. The manual\'s band is a plain rectangle with square corners.'); }
+      P('Band corners', corners < 0.6 ? 'rounded / cut' : 'square', 'square', cs);
+    } else P('Band corners', 'too small to judge', 'square', 'na');
+    const ring = ringStats(img, x0, y0, x1, y1, Math.max(3, Math.round(0.2 * h)));
+    metrics.ring = ring;
+    if (ring) {
+      if (ring.busy > 0.2) add('warn', 'Clear space', `Other text or graphics sit very close to the logo unit (${Math.round(ring.busy * 100)}% of the surrounding margin is busy). Keep clear space around the logo.`);
+      if (isBrand(...ring.median) && dE(ring.median, top || ring.median) < 20)
+        add('warn', 'Contrast', `The logo unit sits on a similar orange/red background (${hex(ring.median)}), so its edges don't stand out.`);
+    }
+
+    // too few pixels to measure the manual's details reliably: report findings as notes, ask for the original file
+    if (h < 20) {
+      for (const i of issues) if (i.level === 'fail') { i.level = 'warn'; i.msg = 'Possible issue (logo too small in this image to be sure): ' + i.msg; }
+      for (const q of params) if (q.ok === 'fail') q.ok = 'warn';
+      for (let k = issues.length - 1; k >= 0; k--) if (issues[k].area === 'Size') issues.splice(k, 1);
+      issues.unshift({ level: 'warn', area: 'Size', msg: `The logo band is only ${h}px tall in this image, too small to check against the manual exactly. Upload the original full-size creative for an exact check.` });
+      metrics.lowRes = true;
+    }
+    return { box: { x0, y0, x1, y1 }, word, divider, issues, metrics };
+  }
+
+  function detectTnC(cls, W, tx0, tx1, y0, y1, h) {
+    // vertical: a narrow column block at the far right separated by a gap
+    const cols = [];
+    for (let x = tx0; x <= tx1; x++) { let c = 0; for (let y = y0; y <= y1; y++) if (cls[y * W + x] === 2) c++; cols.push(c); }
+    const segs = []; let s = -1, gap = 0; const mg = Math.max(2, Math.round(0.05 * h));
+    for (let i = 0; i < cols.length; i++) {
+      if (cols[i]) { if (s < 0) s = i; gap = 0; segs.length && segs[segs.length - 1].open ? segs[segs.length - 1].e = i : null; if (!segs.length || !segs[segs.length - 1].open) segs.push({ s: i, e: i, open: true }); }
+      else if (segs.length && segs[segs.length - 1].open) { gap++; if (gap >= mg) segs[segs.length - 1].open = false; }
+    }
+    if (segs.length >= 2) {
+      const last = segs[segs.length - 1];
+      let rt = -1, rb = -1;
+      for (let y = y0; y <= y1; y++) { for (let x = tx0 + last.s; x <= tx0 + last.e; x++) if (cls[y * W + x] === 2) { if (rt < 0) rt = y; rb = y; break; } }
+      const segW = last.e - last.s + 1, segH = rb - rt + 1;
+      if (segW <= 0.22 * h && segH >= 0.3 * h && segH > 2 * segW) return 'vertical';
+    }
+    // horizontal: lowest text line in the right part, clearly smaller than the main lines
+    const xa = tx0 + Math.floor((tx1 - tx0) * 0.45);
+    const lines = []; let ls = -1;
+    for (let y = y0; y <= y1 + 1; y++) {
+      let c = 0; if (y <= y1) for (let x = xa; x <= tx1; x++) if (cls[y * W + x] === 2) c++;
+      if (c) { if (ls < 0) ls = y; } else if (ls >= 0) { lines.push({ s: ls, e: y - 1 }); ls = -1; }
+    }
+    const real = lines.filter(l => l.e - l.s + 1 >= 2);
+    if (real.length >= 2) {
+      const last = real[real.length - 1], hmax = Math.max(...real.slice(0, -1).map(l => l.e - l.s + 1));
+      if (last.e - last.s + 1 < 0.75 * hmax && last.s > y0 + 0.55 * h) return 'bottom-right';
+    }
+    // all text in full width: lines across the full text region
+    return null;
+  }
+
+  function meanOf(img, lab, id, xa, xb, ya, yb) {
+    const { data, width: W } = img; let r = 0, g = 0, b = 0, n = 0;
+    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) { const i = y * W + x; if (lab[i] === id) { const p = i * 4; r += data[p]; g += data[p + 1]; b += data[p + 2]; n++; } }
+    return n ? [r / n, g / n, b / n] : null;
+  }
+  function coreMean(img, cls, _w, xa, xb, ya, yb) {
+    const { data, width: W } = img; let r = 0, g = 0, b = 0, n = 0;
+    for (let y = ya + 1; y < yb; y++) for (let x = xa + 1; x < xb; x++) {
+      const i = y * W + x;
+      const q = v => v === 2 || v === 4;
+      if (q(cls[i]) && q(cls[i - 1]) && q(cls[i + 1]) && q(cls[i - W]) && q(cls[i + W])) { const p = i * 4; r += data[p]; g += data[p + 1]; b += data[p + 2]; n++; }
+    }
+    if (n < 30) { // small text: use the brightest half of the light pixels (ignores anti-aliasing)
+      const px = [];
+      for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) { const i = y * W + x; if (cls[i] === 2 || cls[i] === 4) { const p = i * 4; px.push([data[p], data[p + 1], data[p + 2]]); } }
+      px.sort((a, c) => (c[0] + c[1] + c[2]) - (a[0] + a[1] + a[2]));
+      const k = Math.max(1, px.length >> 2); r = g = b = 0; n = 0;
+      for (let q = 0; q < k && q < px.length; q++) { r += px[q][0]; g += px[q][1]; b += px[q][2]; n++; }
+      if (!n) return null;
+      const out = [r / n, g / n, b / n]; out.thin = true; return out;
+    }
+    return n ? [r / n, g / n, b / n] : null;
+  }
+  function brightest(img, xa, xb, ya, yb) {
+    const { data, width: W } = img, px = [];
+    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) { const p = (y * W + x) * 4; px.push([data[p], data[p + 1], data[p + 2]]); }
+    if (!px.length) return null;
+    px.sort((a, c) => (c[0] + c[1] + c[2]) - (a[0] + a[1] + a[2]));
+    const k = Math.max(1, Math.round(px.length * 0.3)); const m = [0, 0, 0];
+    for (let q = 0; q < k; q++) for (let c = 0; c < 3; c++) m[c] += px[q][c] / k;
+    return m;
+  }
+  function meanLightCols(img, cls, xa, xb, ya, yb) { return coreMeanLoose(img, cls, xa, xb, ya, yb); }
+  function coreMeanLoose(img, cls, xa, xb, ya, yb) {
+    const { data, width: W } = img; let r = 0, g = 0, b = 0, n = 0;
+    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) { const i = y * W + x; if (cls[i] === 2) { const p = i * 4; r += data[p]; g += data[p + 1]; b += data[p + 2]; n++; } }
+    return n ? [r / n, g / n, b / n] : null;
+  }
+
+  // white outline check: light band hugging the box, with a non-light background beyond it
+  function borderStats(img, x0, y0, x1, y1, h) {
+    const { data, width: W, height: H } = img;
+    const k = Math.max(2, Math.round(0.05 * h));
+    const lightAt = (x, y) => { const p = (y * W + x) * 4, r = data[p], g = data[p + 1], b = data[p + 2]; return 0.299 * r + 0.587 * g + 0.114 * b > 200 && Math.max(r, g, b) - Math.min(r, g, b) < 60; };
+    const sides = [];
+    const side = (name, pts) => { // pts(off) -> list of [x,y]
+      let inL = 0, inN = 0, outL = 0, outN = 0;
+      for (let o = 1; o <= k; o++) for (const [x, y] of pts(o)) { if (x < 0 || y < 0 || x >= W || y >= H) return; inN++; if (lightAt(x, y)) inL++; }
+      for (let o = k + 3; o <= 2 * k + 4; o++) for (const [x, y] of pts(o)) { if (x < 0 || y < 0 || x >= W || y >= H) return; outN++; if (lightAt(x, y)) outL++; }
+      // inner ring measured as the best single-pixel line (borders can be 1px)
+      let best = 0;
+      for (let o = 1; o <= k; o++) { let l = 0, n = 0; for (const [x, y] of pts(o)) { n++; if (lightAt(x, y)) l++; } best = Math.max(best, n ? l / n : 0); }
+      sides.push({ name, inner: best, outer: outN ? outL / outN : 0 });
+    };
+    const xs = (o, y) => { const a = []; for (let x = x0; x <= x1; x += 2) a.push([x, y]); return a; };
+    const ysd = (o, x) => { const a = []; for (let y = y0; y <= y1; y++) a.push([x, y]); return a; };
+    side('top', o => xs(o, y0 - o)); side('bottom', o => xs(o, y1 + o));
+    side('left', o => ysd(o, x0 - o)); side('right', o => ysd(o, x1 + o));
+    const bordered = sides.filter(s => s.inner >= 0.85 && s.outer <= 0.15);
+    return { sides, bordered: bordered.map(s => s.name), judgeable: sides.filter(s => s.outer <= 0.15).length };
+  }
+  // white line drawn just inside the band edge
+  function innerFrame(cls, W, x0, y0, x1, y1, h) {
+    const out = [], d = Math.max(2, Math.round(0.15 * h)), lt = i => cls[i] === 2 || cls[i] === 4;
+    const rowFull = y => { let c = 0, n = 0; for (let x = x0 + 2; x <= x1 - 2; x++) { n++; if (lt(y * W + x)) c++; } return c / n; };
+    const colFull = x => { let c = 0, n = 0; for (let y = y0 + 2; y <= y1 - 2; y++) { n++; if (lt(y * W + x)) c++; } return c / n; };
+    for (let y = y0 + 1; y <= y0 + d; y++) if (rowFull(y) > 0.9) { out.push('top (inside)'); break; }
+    for (let y = y1 - 1; y >= y1 - d; y--) if (rowFull(y) > 0.9) { out.push('bottom (inside)'); break; }
+    for (let x = x0 + 1; x <= x0 + d; x++) if (colFull(x) > 0.92) { out.push('left (inside)'); break; }
+    for (let x = x1 - 1; x >= x1 - d; x--) if (colFull(x) > 0.92) { out.push('right (inside)'); break; }
+    return out;
+  }
+  // fraction of brand pixels in the four corner squares (square corners ≈ 1)
+  function cornerStats(lab, id, W, x0, y0, x1, y1, h, right) {
+    const c = Math.max(3, Math.round(0.1 * h)); let worst = 1;
+    const cs = [[x0, y0, 1, 1], [x0, y1, 1, -1]]; if (right) cs.push([x1, y0, -1, 1], [x1, y1, -1, -1]);
+    for (const [cx, cy, sx, sy] of cs) {
+      let n = 0, b = 0;
+      for (let dy = 0; dy < c; dy++) for (let dx = 0; dx < c; dx++) { n++; if (lab[(cy + sy * dy) * W + cx + sx * dx] === id) b++; }
+      worst = Math.min(worst, b / n);
+    }
+    return worst;
+  }
+  function ringStats(img, x0, y0, x1, y1, t) {
+    const { data, width: W, height: H } = img, px = [];
+    const pad = 2; // skip anti-aliased edge
+    for (let y = y0 - pad - t; y <= y1 + pad + t; y++) {
+      if (y < 0 || y >= H) continue;
+      for (let x = x0 - pad - t; x <= x1 + pad + t; x++) {
+        if (x < 0 || x >= W) continue;
+        if (x >= x0 - pad && x <= x1 + pad && y >= y0 - pad && y <= y1 + pad) continue;
+        const p = (y * W + x) * 4; px.push([data[p], data[p + 1], data[p + 2]]);
+      }
+    }
+    if (px.length < 20) return null;
+    const med = [0, 1, 2].map(k => { const a = px.map(q => q[k]).sort((m, n) => m - n); return a[a.length >> 1]; });
+    let busy = 0;
+    for (const q of px) if (Math.abs(q[0] - med[0]) + Math.abs(q[1] - med[1]) + Math.abs(q[2] - med[2]) > 110) busy++;
+    return { median: med, busy: busy / px.length };
+  }
+
+  /* ---------- detection ---------- */
+  function findUnits(img, cls, region) {
+    const { width: W } = img;
+    const { lab, comps } = components(cls, W, img.height, 1);
+    const cands = [];
+    for (const c of comps) {
+      const w = c.x1 - c.x0 + 1, h = c.y1 - c.y0 + 1;
+      if (c.cnt < 80 || h < 8 || w < 30) continue;
+      if (region && (c.x1 < region.x0 || c.x0 > region.x1 || c.y1 < region.y0 || c.y0 > region.y1)) continue;
+      const ar = w / h;
+      if (ar < 3.6 || ar > 40) continue;
+      let light = 0, mar = 0;
+      for (let y = c.y0; y <= c.y1; y++) for (let x = c.x0; x <= c.x1; x++) { const v = cls[y * W + x]; if (v === 2 || v === 4) light++; else if (v === 3) mar++; }
+      const area = w * h, fill = (c.cnt + light + mar) / area;
+      c.fill = fill; c.brandFrac = c.cnt / area; c.lightFrac = light / area;
+      const minFill = region ? 0.6 : 0.8;
+      if ((typeof DEBUG!=="undefined"&&DEBUG)) console.log('cand', JSON.stringify(c));
+      if (fill < minFill || c.brandFrac < 0.35 || c.lightFrac < 0.06 || c.lightFrac > 0.6) continue;
+      cands.push(c);
+    }
+    cands.sort((a, b) => (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0));
+    return { lab, cands };
+  }
+
+  function analyse(img, region) {
+    const cls = classify(img);
+    const { lab, cands } = findUnits(img, cls, region);
+    if (region) {
+      // user-drawn box: use the box itself (tightened to brand pixels) when automatic detection can't separate it
+      const inside = cands.filter(c => c.x0 >= region.x0 - 4 && c.x1 <= region.x1 + 4 && c.y0 >= region.y0 - 4 && c.y1 <= region.y1 + 4);
+      cands.length = 0; cands.push(...inside);
+      if (!cands.length) {
+        const W = img.width; let bx0 = region.x1, by0 = region.y1, bx1 = region.x0, by1 = region.y0;
+        const id = 0x7fffffff;
+        for (let y = region.y0; y <= region.y1; y++) for (let x = region.x0; x <= region.x1; x++) {
+          const i = y * W + x; if (cls[i] === 1) { lab[i] = id; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
+        }
+        if (bx1 > bx0 && by1 > by0) cands.push({ id, x0: Math.max(bx0, region.x0), y0: Math.max(by0, region.y0), x1: Math.min(bx1, region.x1), y1: Math.min(by1, region.y1), manual: true });
+      }
+    }
+    const units = cands.map(c => analyseUnit(img, cls, lab, c))
+      // keep only things that actually look like the logo (or the region the user drew)
+      .filter(u => { if (typeof DEBUG !== 'undefined' && DEBUG) console.log('unit', JSON.stringify(u.box), u.metrics.shape, u.metrics.symbolMaroon, u.metrics.aspectDev); return region || (u.word && (u.metrics.shape === undefined || u.metrics.shape > 0.4 || (u.metrics.shape > 0.2 && u.metrics.symbolMaroon >= 0.05 && Math.abs(u.metrics.aspectDev) < 0.5))); });
+    return { units, width: img.width, height: img.height };
+  }
+
+  function calibrate(img) {
+    const cls = classify(img);
+    const { lab, cands } = findUnits(img, cls, null);
+    const u = analyseUnit(img, cls, lab, cands[0]);
+    const word = u.word;
+    return { wordAspect: (word.x1 - word.x0 + 1) / (word.y1 - word.y0 + 1), grid: Array.from(wordGrid(cls, img.width, word)) };
+  }
+
+  const api = { analyse, calibrate, REF, hex, GW, GH, setRef(c) { REF.wordAspect = c.wordAspect; REF.grid = Float32Array.from(c.grid); } };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ICICICheck = api;
+})(this);
+
+</script>
+<script>
+ICICICheck.setRef({"wordAspect":8.814285714285715,"grid":[0,0,0,0.042,0.143,0.042,0,0,0,0.036,0.25,0.25,0.208,0,0,0,0,0,0.357,0.5,0.708,0.75,0.583,0.25,0,0,0,0.042,0.25,0.25,0.214,0.042,0,0,0,0,0.208,0.5,0.75,0.714,0.5,0.375,0.036,0,0,0,0.179,0.25,0.167,0.107,0,0,0,0,0.083,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.125,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.167,0.25,0.25,0.125,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.5,1,1,1,0.167,0,0,0.143,0.917,1,1,1,1,1,1,0.542,0.036,0,0.25,1,1,1,0.333,0,0,0.083,0.679,1,1,1,1,1,1,0.821,0.083,0,0.083,1,1,1,0.607,0,0,0,0,0.667,1,1,1,1,1,1,1,1,0.643,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.667,1,1,0.75,0,0,0,0,0,0,0,0,0.633,0.6,0,0,0,0,0.686,1,1,0.967,0.033,0,0.3,0.971,1,1,1,1,1,1,1,1,0.371,0,0.433,1,1,1,0.167,0,0.233,0.933,1,1,1,1,1,1,1,1,0.633,0,0.267,1,1,1,0.4,0,0,0,0,0.9,1,1,1,1,1,1,1,1,1,0.2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.9,1,1,0.567,0,0,0,0,0,0,0,0.214,1,0.5,0,0,0,0,0.893,1,1,0.75,0,0.214,1,1,1,0.964,0.75,0.5,0.821,1,1,1,0.643,0,0.667,1,1,1,0,0.107,0.958,1,1,1,0.714,0.5,0.75,1,1,1,0.958,0,0.458,1,1,1,0.25,0,0,0,0.071,1,1,1,0.875,0.75,0.875,1,1,1,1,0.333,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.107,1,1,1,0.417,0,0,0,0,0,0,0,0.25,0.917,0.107,0,0,0,0,1,1,1,0.625,0,0.714,1,1,1,0.321,0,0,0.179,1,1,1,0.714,0,0.833,1,1,0.821,0,0.571,1,1,1,0.542,0,0,0.036,1,1,1,1,0,0.625,1,1,1,0.107,0,0,0,0.179,1,1,1,0.333,0,0,0.821,1,1,1,0.208,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.25,1,1,1,0.208,0,0,0,0,0,0,0,0.314,0.2,0,0,0,0,0.167,1,1,1,0.4,0.2,1,1,1,0.6,0,0,0,0.029,0.6,0.6,0.6,0.429,0.033,0.967,1,1,0.686,0.067,0.971,1,1,0.771,0,0,0,0,0.5,0.6,0.6,0.6,0,0.833,1,1,0.933,0,0,0,0,0.343,1,1,1,0.1,0,0,0.771,1,1,0.914,0,0,0.167,0.514,0.8,0.8,0.8,0.767,0.4,0,0,0.3,0.6,0.6,0.567,0.029,0.467,0.771,0.8,0.533,0.057,0,0.371,1,1,0.967,0,0,0.433,0.6,0.6,0.6,0,0.5,1,0.625,0,0,0,0,0.417,1,1,1,0.167,0.583,1,1,1,0.083,0,0,0,0,0,0,0,0,0.208,1,1,1,0.464,0.417,1,1,1,0.393,0,0,0,0,0,0,0,0,0.036,1,1,1,0.708,0,0,0,0,0.536,1,1,1,0,0,0.25,1,1,1,0.321,0,0.214,1,1,1,1,1,1,1,0.5,0,0.542,1,1,1,0.714,1,1,1,1,0.5,0,0.571,1,1,0.833,0,0.357,1,1,1,0.643,0.467,1,1,0.333,0,0,0,0,0.6,1,1,0.971,0.033,0.9,1,1,0.771,0,0,0,0,0,0,0,0,0,0.433,1,1,1,0.257,0.667,1,1,1,0.086,0,0,0,0,0,0,0,0,0.2,1,1,1,0.5,0,0,0,0,0.743,1,1,1,1,1,1,1,0.967,0.367,0,0,0.857,1,1,0.633,0.4,0.8,1,1,0.8,0,0.767,1,1,1,0.829,0.633,1,1,1,0.8,0,0.743,1,1,0.633,0.2,0.914,1,1,0.833,0.029,0.375,0.625,1,0.083,0,0,0,0,0.792,1,1,0.786,0.083,1,1,1,0.607,0,0,0,0,0,0,0,0,0,0.583,1,1,1,0.143,0.875,1,1,0.917,0,0,0,0,0,0,0,0,0,0.357,1,1,1,0.292,0,0,0,0,0.857,1,1,1,1,1,1,1,1,0.708,0,0,0.5,0.5,0.464,0,0,0.429,1,1,0.833,0,0.958,1,1,0.875,0.036,0,0.75,1,1,0.821,0,0.893,1,1,0.583,0.875,1,1,0.929,0.125,0,0,0.5,0.893,0,0,0,0,0,0.958,1,1,0.643,0.25,1,1,1,0.571,0,0,0,0,0,0,0,0,0,0.792,1,1,0.958,0,1,1,1,0.833,0,0,0,0,0,0,0,0,0,0.536,1,1,1,0.125,0,0,0,0.042,1,1,1,0.75,0.5,0.5,0.833,1,1,1,0.25,0,0,0.25,0.5,0.75,0.75,0.857,1,1,0.708,0.107,1,1,1,0.5,0,0,0.714,1,1,0.714,0.042,1,1,1,0.958,1,1,1,0.321,0,0,0,0.567,0.714,0,0,0,0,0.143,1,1,1,0.486,0.333,1,1,1,0.571,0,0,0,0,0.543,0.8,0.8,0.8,0.114,0.967,1,1,0.733,0.114,1,1,1,0.833,0,0,0,0,0.457,0.8,0.8,0.8,0.233,0.657,1,1,0.933,0,0,0,0,0.233,1,1,1,0.257,0,0,0.2,1,1,1,0.429,0.233,0.829,1,1,1,1,1,1,1,0.533,0.257,1,1,1,0.167,0,0,0.857,1,1,0.543,0.267,1,1,1,0.967,1,1,1,0.114,0,0,0,0.75,0.536,0,0,0,0,0.321,1,1,1,0.321,0.25,1,1,1,0.821,0,0,0,0.208,1,1,1,0.792,0.143,1,1,1,0.542,0.071,1,1,1,1,0.107,0,0,0.042,0.929,1,1,0.929,0,0.857,1,1,0.708,0,0,0,0,0.417,1,1,1,0.071,0,0,0.333,1,1,1,0.464,0.958,1,1,0.75,0.333,0.292,0.964,1,1,0.292,0.464,1,1,0.964,0,0,0.042,1,1,1,0.429,0.458,1,1,0.821,0.625,1,1,1,0.536,0,0,0,0.917,0.429,0,0,0,0,0.464,1,1,1,0.179,0.083,0.958,1,1,1,0.583,0.25,0.333,0.917,1,1,1,0.292,0.321,1,1,1,0.417,0,0.875,1,1,1,0.786,0.25,0.286,0.833,1,1,1,0.607,0,1,1,1,0.542,0,0,0,0,0.583,1,1,1,0.25,0.208,0.321,0.917,1,1,1,0.607,1,1,1,0.143,0,0.208,1,1,1,0.125,0.607,1,1,0.821,0,0,0.208,1,1,1,0.25,0.625,1,1,0.679,0.208,1,1,1,0.893,0.042,0,0.2,1,0.429,0,0,0,0,0.629,1,1,0.967,0,0,0.6,1,1,1,1,1,1,1,1,1,0.629,0,0.486,1,1,1,0.2,0,0.467,1,1,1,1,1,1,1,1,1,0.8,0.086,0.2,1,1,1,0.433,0,0,0,0,0.767,1,1,1,1,1,1,1,1,1,0.8,0.571,1,1,1,0.486,0.433,0.833,1,1,0.943,0,0.771,1,1,0.629,0,0,0.433,1,1,1,0.057,0.833,1,1,0.514,0,0.767,1,1,1,0.4,0,0.625,1,0.571,0,0,0,0,0.786,1,1,0.833,0,0,0.042,0.857,1,1,1,1,1,1,1,0.667,0,0,0.643,1,1,1,0,0,0,0.75,1,1,1,1,1,1,1,0.75,0.042,0,0.375,1,1,1,0.208,0,0,0,0,1,1,1,1,1,1,1,1,1,0.958,0.25,0.464,1,1,1,1,1,0.917,1,1,0.786,0,0.929,1,1,0.5,0,0,0.625,1,1,0.875,0.036,1,1,1,0.357,0,0.292,1,1,1,0.875,0.036,0.8,0.7,0.086,0,0,0,0,0.714,0.8,0.8,0.467,0,0,0,0.029,0.5,0.686,0.8,0.8,0.767,0.533,0.2,0,0,0,0.6,0.8,0.8,0.657,0,0,0,0.029,0.367,0.6,0.8,0.8,0.714,0.567,0.229,0,0,0,0.4,0.8,0.8,0.743,0,0,0,0,0.114,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.571,0.167,0,0.029,0.667,1,1,0.857,0.4,0.3,0.8,0.8,0.543,0,0.8,0.8,0.8,0.286,0,0,0.6,0.8,0.8,0.567,0.114,0.8,0.8,0.8,0.171,0,0,0.714,0.8,0.8,0.8,0.171]});
+(function(){
+'use strict';
+const C = ICICICheck, MAX = 2400;
+const CHECKS = [
+  ['Proportion','Not stretched'],['Artwork','Artwork / font'],['Symbol','"i" symbol'],['Glow','Glow around "i"'],['Colour','Colours'],['Gradient','Gradient'],['Border','No white border'],['Shape','Square corners'],
+  ['Grid','Padding / grid'],['Divider','Divider'],['Offer text','Offer text'],['T&C','T&Cs apply'],['Placement','Not cut off'],
+  ['Size','Legible size'],['Clear space','Clear space'],['Contrast','Background contrast']];
+const STRIP_ONLY = new Set(['Divider','Offer text','T&C']);
+const COL = { pass:'#1E7B46', warn:'#C98200', fail:'#D93025' };
+const items = [];
+let seq = 0;
+
+const $ = s => document.querySelector(s);
+const list = $('#list'), file = $('#file'), drop = $('#drop');
+
+file.addEventListener('change', e => { addFiles([...e.target.files]); file.value = ''; });
+['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => addFiles([...e.dataTransfer.files].filter(f => f.type.startsWith('image/'))));
+$('#clear').onclick = () => { items.length = 0; render(); };
+$('#print').onclick = () => window.print();
+$('#copyAll').onclick = async () => {
+  const txt = items.map(textReport).join('\n\n');
+  try { await navigator.clipboard.writeText(txt); toast('Comments copied'); }
+  catch { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); toast('Comments copied'); }
+};
+
+function addFiles(files) {
+  for (const f of files) {
+    const it = { id: ++seq, name: f.name, status: 'busy', result: null };
+    items.push(it); render();
+    loadImage(f).then(img => { it.img = img; analyseItem(it); }).catch(() => { it.status = 'error'; render(); });
+  }
+}
+function loadImage(f) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const s = Math.min(1, MAX / Math.max(im.naturalWidth, im.naturalHeight));
+      const w = Math.round(im.naturalWidth * s), h = Math.round(im.naturalHeight * s);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      res({ canvas: cv, data: cx.getImageData(0, 0, w, h), scale: s, natW: im.naturalWidth, natH: im.naturalHeight });
+    };
+    im.onerror = rej; im.src = url;
+  });
+}
+function analyseItem(it, region) {
+  it.status = 'busy'; render();
+  setTimeout(() => {
+    try {
+      const d = it.img.data;
+      it.result = C.analyse({ data: d.data, width: d.width, height: d.height }, region || null);
+      it.manual = !!region;
+      it.status = verdict(it.result);
+    } catch (e) { console.error(e); it.status = 'error'; }
+    render();
+  }, 30);
+}
+function worst(issues) { return issues.some(i => i.level === 'fail') ? 'fail' : issues.some(i => i.level === 'warn') ? 'warn' : 'pass'; }
+function verdict(r) { if (!r.units.length) return 'fail'; return r.units.map(u => worst(u.issues)).reduce((a, b) => rank(b) > rank(a) ? b : a, 'pass'); }
+function rank(s) { return { pass: 0, warn: 1, fail: 2 }[s]; }
+const LABEL = { pass: 'PASS', warn: 'PASS WITH NOTES', fail: 'FAIL', busy: 'Checking…', error: 'Could not read' };
+
+function render() {
+  $('#toolbar').hidden = !items.length;
+  const f = items.filter(i => i.status === 'fail').length, w = items.filter(i => i.status === 'warn').length, p = items.filter(i => i.status === 'pass').length;
+  $('#sum').textContent = `${items.length} creative${items.length > 1 ? 's' : ''} · ${p} pass · ${w} notes · ${f} fail`;
+  list.innerHTML = '';
+  if (!items.length) { list.innerHTML = '<div class="empty">No creatives yet. Upload one to start.</div>'; return; }
+  for (const it of items) list.appendChild(card(it));
+}
+
+function card(it) {
+  const el = document.createElement('section'); el.className = 'card';
+  const pillCls = it.status === 'error' ? 'fail' : it.status;
+  el.innerHTML = `<div class="card-head"><div class="name"></div><span class="pill ${pillCls}">${LABEL[it.status]}</span><button class="btn small" data-act="remove" aria-label="Remove">✕</button></div>
+    <div class="card-body"><div class="viewer"></div><div class="report"></div></div>`;
+  el.querySelector('.name').textContent = it.name;
+  el.querySelector('[data-act=remove]').onclick = () => { items.splice(items.indexOf(it), 1); render(); };
+  const viewer = el.querySelector('.viewer'), report = el.querySelector('.report');
+  if (it.img) viewer.appendChild(drawCanvas(it, viewer));
+  if (it.img) {
+    const acts = document.createElement('div'); acts.className = 'viewer-actions';
+    const mb = document.createElement('button'); mb.className = 'btn small'; mb.textContent = 'Mark logo manually';
+    mb.onclick = () => startDraw(it, viewer, mb);
+    acts.appendChild(mb);
+    if (it.manual) { const rb = document.createElement('button'); rb.className = 'btn small'; rb.textContent = 'Back to auto-detect'; rb.onclick = () => analyseItem(it); acts.appendChild(rb); }
+    viewer.appendChild(acts);
+  }
+  if (it.status === 'busy') report.innerHTML = '<div class="empty">Checking…</div>';
+  else if (it.status === 'error') report.innerHTML = '<div class="none">This file could not be read as an image.</div>';
+  else report.appendChild(reportEl(it));
+  return el;
+}
+
+function drawCanvas(it, viewer) {
+  const cv = document.createElement('canvas'), src = it.img.canvas;
+  cv.width = src.width; cv.height = src.height;
+  const cx = cv.getContext('2d'); cx.drawImage(src, 0, 0);
+  if (it.result) {
+    const lw = Math.max(2, Math.round(Math.max(cv.width, cv.height) / 400));
+    it.result.units.forEach((u, i) => {
+      const s = worst(u.issues), b = u.box, pad = lw * 2;
+      cx.strokeStyle = COL[s]; cx.lineWidth = lw; cx.setLineDash([]);
+      cx.strokeRect(b.x0 - pad, b.y0 - pad, b.x1 - b.x0 + 2 * pad, b.y1 - b.y0 + 2 * pad);
+      if (u.divider) { cx.setLineDash([lw * 2, lw * 2]); cx.beginPath(); cx.moveTo(u.divider.x0, b.y0 - pad); cx.lineTo(u.divider.x0, b.y1 + pad); cx.stroke(); cx.setLineDash([]); }
+      const fs = Math.max(14, lw * 7), tx = b.x0 - pad, ty = b.y0 - pad - fs * 1.3 < 0 ? b.y1 + pad : b.y0 - pad - fs * 1.3;
+      cx.fillStyle = COL[s]; cx.fillRect(tx, ty, fs * 1.4, fs * 1.3);
+      cx.fillStyle = '#fff'; cx.font = `700 ${fs}px -apple-system,Segoe UI,Roboto,sans-serif`; cx.textBaseline = 'middle'; cx.textAlign = 'center';
+      cx.fillText(String(i + 1), tx + fs * 0.7, ty + fs * 0.66);
+    });
+  }
+  return cv;
+}
+
+function startDraw(it, viewer, btn) {
+  const cv = viewer.querySelector('canvas');
+  viewer.classList.add('drawing');
+  btn.textContent = 'Drag a box around the logo…'; btn.disabled = true;
+  const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = 'Drag across the ICICI logo unit (include the whole orange box).';
+  viewer.insertBefore(hint, cv.nextSibling);
+  const cx = cv.getContext('2d'); let start = null;
+  const pt = e => { const r = cv.getBoundingClientRect(); return { x: Math.round((e.clientX - r.left) * cv.width / r.width), y: Math.round((e.clientY - r.top) * cv.height / r.height) }; };
+  const redraw = (a, b) => {
+    cx.drawImage(it.img.canvas, 0, 0);
+    cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(0, 0, cv.width, cv.height);
+    const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y);
+    cx.drawImage(it.img.canvas, x, y, w, h, x, y, w, h);
+    cx.strokeStyle = '#EC7E1C'; cx.lineWidth = Math.max(2, cv.width / 400); cx.strokeRect(x, y, w, h);
+  };
+  cv.onpointerdown = e => { start = pt(e); cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = e => { if (start) redraw(start, pt(e)); };
+  cv.onpointerup = e => {
+    if (!start) return; const end = pt(e);
+    const r = { x0: Math.max(0, Math.min(start.x, end.x)), y0: Math.max(0, Math.min(start.y, end.y)), x1: Math.min(cv.width - 1, Math.max(start.x, end.x)), y1: Math.min(cv.height - 1, Math.max(start.y, end.y)) };
+    start = null; viewer.classList.remove('drawing');
+    if (r.x1 - r.x0 < 12 || r.y1 - r.y0 < 6) { render(); return; }
+    analyseItem(it, r);
+  };
+}
+
+function reportEl(it) {
+  const frag = document.createDocumentFragment(), r = it.result;
+  if (!r.units.length) {
+    const d = document.createElement('div'); d.className = 'none';
+    d.innerHTML = it.manual
+      ? '<b>No ICICI Bank logo unit found in the marked area.</b> The box needs the orange-to-red gradient with the white "ICICI Bank" wordmark. If it is there, the colours are probably far off the brand colours.'
+      : '<b>No ICICI Bank logo unit found.</b> Either the logo is missing, it is not the approved white-on-gradient unit, or it sits on a background so similar that it can\'t be separated. If the logo is there, tap <b>Mark logo manually</b>.';
+    frag.appendChild(d); return frag;
+  }
+  r.units.forEach((u, i) => {
+    const s = worst(u.issues), m = u.metrics, box = document.createElement('div'); box.className = 'unit';
+    const kind = m.isStrip ? 'Offer strip' : 'Logo unit';
+    const sizeTxt = m.unitPx ? `${Math.round(m.unitPx.w / it.img.scale)}×${Math.round(m.unitPx.h / it.img.scale)} px` : '';
+    box.innerHTML = `<h3><span class="tag" style="background:${COL[s]}">${i + 1}</span>${kind}<span class="meta">${sizeTxt}</span></h3>`;
+    const ul = document.createElement('ul'); ul.className = 'comments';
+    const order = { fail: 0, warn: 1 };
+    [...u.issues].sort((a, b) => order[a.level] - order[b.level]).forEach(is => {
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="ico ${is.level}">${is.level === 'fail' ? '✕' : '!'}</span><span><b></b> </span>`;
+      li.querySelector('b').textContent = is.area + ':'; li.lastChild.appendChild(document.createTextNode(is.msg));
+      ul.appendChild(li);
+    });
+    if (!u.issues.length) ul.innerHTML = '<li><span class="ico pass">✓</span><span>No issues found. The logo unit matches the reference.</span></li>';
+    box.appendChild(ul);
+    // every measured parameter next to the manual's value
+    if (m.params && m.params.length) {
+      const rows = [...m.params];
+      if (m.shape !== undefined) rows.splice(1, 0, { name: 'Artwork match', value: Math.round(m.shape * 100) + '%', ref: '100% (≥ ' + (u.word.y1 - u.word.y0 < 22 ? 58 : 66) + '%)', ok: u.issues.some(x => x.area === 'Artwork' && x.level === 'fail') ? 'fail' : u.issues.some(x => x.area === 'Artwork') ? 'warn' : 'pass' });
+      if (m.wordColour) rows.push({ name: 'Wordmark colour', value: C.hex(m.wordColour), ref: '#FFFFFF', ok: u.issues.some(x => x.area === 'Colour' && /Wordmark/.test(x.msg)) ? 'fail' : 'pass' });
+      const det = document.createElement('details'); det.className = 'params'; det.open = s !== 'pass';
+      const sw = v => /^#[0-9A-F]{6}$/.test(v) ? `<span class="swatch" style="background:${v}"></span> ${v}` : esc(v);
+      det.innerHTML = `<summary>Measurements vs manual (${rows.length})</summary><table><thead><tr><th>Parameter</th><th>Creative</th><th>Manual</th><th></th></tr></thead><tbody>${rows.map(r => `<tr class="${r.ok}"><td>${esc(r.name)}</td><td>${sw(r.value)}</td><td>${r.ref.startsWith('#') ? sw(r.ref.split(' ')[0]) + ' ' + esc(r.ref.split(' ').slice(1).join(' ')) : esc(r.ref)}</td><td><span class="ico ${r.ok}">${{ pass: '✓', warn: '!', fail: '✕', na: '–' }[r.ok]}</span></td></tr>`).join('')}</tbody></table>`;
+      box.appendChild(det);
+    }
+    // checklist
+    const ck = document.createElement('div'); ck.className = 'checks';
+    for (const [area, label] of CHECKS) {
+      let st;
+      if (STRIP_ONLY.has(area) && !m.isStrip) st = 'na';
+      else { const iss = u.issues.filter(x => x.area === area || (area === 'Colour' && x.area === 'Colour')); st = iss.length ? worst(iss) : 'pass'; }
+      if (area === 'Artwork' && u.issues.some(x => x.area === 'Wordmark')) st = 'fail';
+      const sym = { pass: '✓', warn: '!', fail: '✕', na: '–' }[st];
+      ck.insertAdjacentHTML('beforeend', `<div><span class="ico ${st}">${sym}</span><span>${label}</span></div>`);
+    }
+    box.appendChild(ck);
+    if (m.isStrip) box.insertAdjacentHTML('beforeend', '<div class="note">Offer text font: check by eye. It should be the clean rounded sans-serif from the reference, in white, with the offer value in bold.</div>');
+    frag.appendChild(box);
+  });
+  return frag;
+}
+
+function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function textReport(it) {
+  const lines = [`${it.name}: ${LABEL[it.status]}`];
+  if (it.result && !it.result.units.length) lines.push('  ✕ No ICICI Bank logo unit found.');
+  (it.result ? it.result.units : []).forEach((u, i) => {
+    lines.push(`  ${u.metrics.isStrip ? 'Offer strip' : 'Logo unit'} ${i + 1}:`);
+    if (!u.issues.length) lines.push('    ✓ Matches the reference.');
+    u.issues.forEach(is => lines.push(`    ${is.level === 'fail' ? '✕' : '!'} ${is.area}: ${is.msg}`));
+  });
+  return lines.join('\n');
+}
+
+function toast(t) {
+  const d = document.createElement('div'); d.textContent = t;
+  d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1D1B19;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9';
+  document.body.appendChild(d); setTimeout(() => d.remove(), 1600);
+}
+
+render();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
