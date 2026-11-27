@@ -80,6 +80,14 @@ details.ref ul{margin:6px 0;padding-left:18px}
 .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:4px 10px;padding:6px 12px 12px;font-size:13px;color:var(--muted)}
 .checks div{display:flex;align-items:center;gap:6px;min-width:0}
 .checks div span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.params{margin:0 12px 10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.params summary{padding:8px 10px;font-size:13px;font-weight:600;cursor:pointer;background:var(--bg)}
+.params table{width:100%;border-collapse:collapse;font-size:12.5px}
+.params th{text-align:left;font-weight:600;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line)}
+.params td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.params tr:last-child td{border-bottom:0}
+.params td:last-child{width:28px}
+.params tr.fail td:nth-child(2){color:var(--fail);font-weight:600}.params tr.warn td:nth-child(2){color:var(--warn);font-weight:600}
 .measures{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 12px 10px;font-size:12px;color:var(--muted)}
 .none{padding:14px;border-radius:12px;background:var(--fail-bg);color:var(--fail);font-size:14px}
 .empty{color:var(--muted);text-align:center;padding:28px 0;font-size:14px}
@@ -117,10 +125,12 @@ details.ref ul{margin:6px 0;padding-left:18px}
     <div class="body">
       <ul>
         <li><b>Proportion</b>: the logo isn't stretched or squashed. The width-to-height ratio of the "i ICICI Bank" wordmark must match the master logo.</li>
-        <li><b>Artwork and font</b>: the wordmark shape (letters, italic slant, letter spacing) is compared with the master artwork.</li>
-        <li><b>"i" symbol</b>: the maroon "i" disc is present at the start.</li>
+        <li><b>Exact logo</b>: the wordmark shape (letters, italic slant, letter spacing) must match the master artwork. A full-size logo needs at least an 85% match, allowing only for image compression. Stretched, squashed, cut or distorted logos fail.</li>
+        <li><b>"i" symbol and glow</b>: the maroon "i" disc is present, with the soft pale glow around it as in the manual. A missing glow, or an extra or oversized glow, fails.</li>
+        <li><b>Band</b>: a plain rectangle with square corners and no white border or outline, inside or outside. It must not be shorter than any other bank's logo band placed beside it or stacked with it.</li>
+        <li><b>Equal spacing</b>: the space around the logo is equal on all sides (top, bottom, left and right, about 15–20% of the band height). The space around the iMan ("i" symbol with its glow) is also equal at the top, bottom and left.</li>
         <li><b>Colours</b>: the wordmark is pure white and the box uses the ICICI gradient: <span class="swatch" style="background:#EC7E1C"></span> orange #EC7E1C at the top to <span class="swatch" style="background:#BC2E29"></span> red #BC2E29 at the bottom. A flat fill or an upside-down gradient fails.</li>
-        <li><b>Grid</b>: standard padding around the wordmark inside the box (top, bottom and left), with the wordmark vertically centred.</li>
+        <li><b>Grid (as per manual)</b>: the wordmark is 68% of the band height. In offer strips, the divider sits 20–45% of the logo height after "Bank", runs 55–85% of the strip height, and the offer text starts 12–28% of the strip height after it.</li>
         <li><b>Offer strip</b>: a thin white vertical divider after "Bank", then white offer text left-aligned after the divider and kept inside the strip. "T&amp;Cs apply." sits bottom-right or vertically on the right edge.</li>
         <li><b>Placement</b>: the unit isn't cut off by the edge of the creative, is big enough to read, has clear space around it and stands out from the background.</li>
         <li><b>Offer text font</b>: can't be identified reliably from an image, so check it by eye. The reference uses a clean rounded sans-serif in white, with the offer value in bold.</li>
@@ -238,10 +248,13 @@ details.ref ul{margin:6px 0;padding-left:18px}
     const { x0, y0, x1, y1 } = comp, h = y1 - y0 + 1, w = x1 - x0 + 1;
     const issues = [], metrics = {};
     const add = (level, area, msg) => issues.push({ level, area, msg });
+    const params = metrics.params = [];
+    const P = (name, value, ref, ok) => params.push({ name, value, ref, ok });
+    const pct = v => Math.round(v * 100) + '%';
     const L = (x, y) => { const v = cls[y * W + x]; return v === 2 || v === 4; };
 
     // column stats (ignore the outermost anti-aliased rows/cols of the box)
-    const e = Math.max(1, Math.round(0.04 * h)), iy0 = y0 + e, iy1 = y1 - e;
+    const e = Math.max(2, Math.round(0.05 * h)), iy0 = y0 + e, iy1 = y1 - e;
     const colRun = new Int32Array(w), colCnt = new Int32Array(w);
     for (let x = x0; x <= x1; x++) {
       let run = 0, best = 0, c = 0;
@@ -313,14 +326,16 @@ details.ref ul{margin:6px 0;padding-left:18px}
     const aspect = wW / wH;
     metrics.aspect = aspect;
     if (REF.wordAspect) {
-      const dev = aspect / REF.wordAspect - 1, tol = Math.max(0.07, 2.5 / wH);
+      const dev = aspect / REF.wordAspect - 1, tol = Math.max(0.04, 2 / wH);
       metrics.aspectDev = dev;
       if (Math.abs(dev) > tol) {
         const pct = Math.round(Math.abs(dev) * 100);
         add('fail', 'Proportion', dev > 0
           ? `Logo looks stretched horizontally (or squashed vertically) by about ${pct}%. Width-to-height ratio is ${aspect.toFixed(2)}; it should be ${REF.wordAspect.toFixed(2)}. Resize the logo only with the proportions locked.`
           : `Logo looks squashed horizontally (or stretched vertically) by about ${pct}%. Width-to-height ratio is ${aspect.toFixed(2)}; it should be ${REF.wordAspect.toFixed(2)}. Resize the logo only with the proportions locked.`);
-      } else if (Math.abs(dev) > tol * 0.6) {
+      }
+      P('Logo width : height', aspect.toFixed(2), REF.wordAspect.toFixed(2) + ' ±' + (tol * 100).toFixed(0) + '%', Math.abs(dev) > tol ? 'fail' : Math.abs(dev) > tol * 0.6 ? 'warn' : 'pass');
+      if (Math.abs(dev) <= tol && Math.abs(dev) > tol * 0.6) {
         add('warn', 'Proportion', `Logo proportions are slightly off (${(dev * 100).toFixed(1)}%). This may be image compression, but check that the logo wasn't resized unevenly.`);
       }
     }
@@ -330,9 +345,10 @@ details.ref ul{margin:6px 0;padding-left:18px}
       const gw = wordGrid(cls, W, word);
       const sim = wH < 30 ? gridSim(pool(gw), pool(REF.grid)) : gridSim(gw, REF.grid);
       metrics.shape = sim;
-      const minSim = wH < 22 ? 0.5 : 0.58;
+      const minSim = wH >= 30 ? 0.85 : wH >= 20 ? 0.72 : 0.6;
+      metrics.minSim = minSim;
       if (sim < minSim) add('fail', 'Artwork', `The wordmark doesn't match the official logo artwork (match ${Math.round(sim * 100)}%). The letters, font, italic slant or "i" symbol look changed. Use the original logo file.`);
-      else if (sim < minSim + 0.08) add('warn', 'Artwork', `The wordmark only partly matches the official artwork (match ${Math.round(sim * 100)}%). Check that the font or letter spacing hasn't been changed.`);
+      else if (sim < minSim + 0.03) add('warn', 'Artwork', `The wordmark only partly matches the official artwork (match ${Math.round(sim * 100)}%). Check that the font or letter spacing hasn't been changed.`);
     }
 
     // --- "i" symbol (maroon disc) at the left of the wordmark
@@ -342,7 +358,22 @@ details.ref ul{margin:6px 0;padding-left:18px}
       if (r > 90 && g < 72 && r - g > 60 && b < 110) mar++;
     }
     metrics.symbolMaroon = tot ? mar / tot : 0;
+    // glow: pale warm halo around the "i" disc (pure white "i" stroke excluded)
+    let glow = 0, gt = 0;
+    for (let y = ys; y <= ye; y++) for (let x = xs; x <= Math.min(we, xs + Math.round(0.9 * wH)); x++) {
+      const p = (y * W + x) * 4, r = data[p], g = data[p + 1], b = data[p + 2]; gt++;
+      if (0.299 * r + 0.587 * g + 0.114 * b > 165 && r - b >= 35 && r - b <= 160 && g >= 120) glow++;
+    }
+    metrics.glow = gt ? glow / gt : 0;
     if (metrics.symbolMaroon < 0.05) add('fail', 'Symbol', 'The maroon "i" symbol at the start of the logo is missing or recoloured.');
+    P('"i" symbol (maroon disc)', pct(metrics.symbolMaroon) + ' of symbol area', 'present (≈30–40%)', metrics.symbolMaroon < 0.05 ? 'fail' : 'pass');
+    // glow around the "i" symbol (iMan)
+    const gl = metrics.glow;
+    let gs = 'pass';
+    if (gl < 0.05) { gs = 'fail'; add('fail', 'Glow', 'The soft light glow around the "i" symbol is missing. The manual\'s logo has a pale glow around the maroon "i" disc. Use the original logo artwork.'); }
+    else if (gl > (wH < 30 ? 0.4 : 0.22)) { gs = 'fail'; add('fail', 'Glow', `The glow around the "i" symbol is much stronger or larger than in the manual (${pct(gl)} of the symbol area vs about 12%). Don't add extra glow or outer glow effects.`); }
+    else if (wH >= 30 && gl < 0.07) { gs = 'warn'; add('warn', 'Glow', 'The glow around the "i" symbol looks weaker than in the manual. Check that the original logo artwork was used.'); }
+    P('Glow around "i" symbol', pct(gl) + ' of symbol area', '≈12% (soft pale halo)', gs);
 
     // --- wordmark colour (core pixels only)
     const core = coreMean(img, cls, word, xs, we, ys, ye);
@@ -365,10 +396,13 @@ details.ref ul{margin:6px 0;padding-left:18px}
         add('fail', 'Gradient', `The background is a flat colour (${hex(top)}). The logo unit must use the orange-to-red gradient (orange at the top, red at the bottom).`);
       else if (hb.h > ht.h + 4 && hb.h < 90)
         add('fail', 'Gradient', `The gradient is upside down: the top is redder (${hex(top)}) than the bottom (${hex(bot)}). Orange should be at the top and red at the bottom.`);
-      if (dTop > 28) add('fail', 'Colour', `Top of the gradient is ${hex(top)}; it should be about ${REF.topHex} (ICICI orange). Difference ΔE ${dTop.toFixed(0)}.`);
-      else if (dTop > 20) add('warn', 'Colour', `Top of the gradient (${hex(top)}) is a little off the reference orange ${REF.topHex} (ΔE ${dTop.toFixed(0)}). This may be screen or export colour shift.`);
-      if (dBot > 28) add('fail', 'Colour', `Bottom of the gradient is ${hex(bot)}; it should be about ${REF.botHex} (ICICI red). Difference ΔE ${dBot.toFixed(0)}.`);
-      else if (dBot > 20) add('warn', 'Colour', `Bottom of the gradient (${hex(bot)}) is a little off the reference red ${REF.botHex} (ΔE ${dBot.toFixed(0)}). This may be screen or export colour shift.`);
+      const cF = wH >= 30 ? 20 : 28, cW = wH >= 30 ? 12 : 20;
+      P('Gradient top colour', hex(top), REF.topHex + ' (ΔE ≤ ' + cW + ')', dTop > cF ? 'fail' : dTop > cW ? 'warn' : 'pass');
+      P('Gradient bottom colour', hex(bot), REF.botHex + ' (ΔE ≤ ' + cW + ')', dBot > cF ? 'fail' : dBot > cW ? 'warn' : 'pass');
+      if (dTop > cF) add('fail', 'Colour', `Top of the gradient is ${hex(top)}; it should be about ${REF.topHex} (ICICI orange). Difference ΔE ${dTop.toFixed(0)}.`);
+      else if (dTop > cW) add('warn', 'Colour', `Top of the gradient (${hex(top)}) is a little off the reference orange ${REF.topHex} (ΔE ${dTop.toFixed(0)}). This may be screen or export colour shift.`);
+      if (dBot > cF) add('fail', 'Colour', `Bottom of the gradient is ${hex(bot)}; it should be about ${REF.botHex} (ICICI red). Difference ΔE ${dBot.toFixed(0)}.`);
+      else if (dBot > cW) add('warn', 'Colour', `Bottom of the gradient (${hex(bot)}) is a little off the reference red ${REF.botHex} (ΔE ${dBot.toFixed(0)}). This may be screen or export colour shift.`);
     }
 
     // --- padding of wordmark inside the box
@@ -376,11 +410,12 @@ details.ref ul{margin:6px 0;padding-left:18px}
     for (let y = iy0; y <= iy1; y++) { let c = 0; for (let x = xs; x <= we; x++) if (L(x, y)) c++; if (c >= 2 && c < 0.85 * (we - xs + 1)) { if (pt < 0) pt = y; pb = y; } }
     const padL = (xs - x0) / wH, padT = (pt - y0) / wH, padB = (y1 - pb) / wH;
     metrics.pad = { l: padL, t: padT, b: padB };
-    if (padT < 0.1 || padB < 0.1) add('fail', 'Grid', 'The logo sits too close to the top or bottom edge of the orange box. Keep the standard padding above and below the wordmark.');
-    else if (Math.abs(padT - padB) > 0.25 * Math.max(padT, padB) + 0.08) add('warn', 'Grid', `The wordmark isn't vertically centred in the orange box (top gap ${Math.round(padT * 100)}%, bottom gap ${Math.round(padB * 100)}% of logo height).`);
-    if (padT > 0.6 || padB > 0.6) add('fail', 'Grid', 'The logo is too small inside its orange box (too much empty space above or below). The wordmark should fill most of the box height, as in the reference.');
-    if (padL < 0.2) add('fail', 'Grid', 'The logo sits too close to the left edge of the orange box (or is cropped). Keep the standard padding before the "i" symbol.');
-    else if (padL > 0.9) add('warn', 'Grid', 'There is extra empty space to the left of the logo inside the orange box.');
+    // Manual: wordmark = 68% of band height, top gap ≈21%, bottom gap ≈25%, left gap ≈55% of wordmark height
+    const fill = wH / h, fTol = 0.05 + 1.5 / h, nT = 2 / wH;
+    let fs = 'pass';
+    if (fill < 0.68 - fTol) { fs = 'fail'; add('fail', 'Grid', `The logo is too small for its band: the wordmark is ${pct(fill)} of the band height; the manual has 68%. Reduce the band height or enlarge the logo (proportions locked).`); }
+    else if (fill > 0.68 + fTol) { fs = 'fail'; add('fail', 'Grid', `The logo is too big for its band: the wordmark is ${pct(fill)} of the band height; the manual has 68%. Keep the standard padding above and below the logo.`); }
+    P('Logo height in band', pct(fill), '68% ±' + Math.round(fTol * 100) + '%', fs);
 
     // --- offer strip
     const extra = x1 - we;
@@ -391,15 +426,21 @@ details.ref ul{margin:6px 0;padding-left:18px}
       } else {
         const dGap = (divider.x0 - we) / wH, dLen = divider.run / h;
         metrics.divider = { gap: dGap, len: dLen };
-        if (dGap < 0.12) add('fail', 'Divider', 'The divider sits too close to the logo. Leave clear space between "Bank" and the divider.');
-        else if (dGap > 1.1) add('warn', 'Divider', 'There is a large gap between the logo and the divider.');
-        if (dLen < 0.5) add('warn', 'Divider', `The divider is short (${Math.round(dLen * 100)}% of the strip height). In the reference it runs most of the strip height.`);
+        let g1 = 'pass', g2 = 'pass';
+        if (dGap < 0.12) { g1 = 'fail'; add('fail', 'Divider', 'The divider sits too close to the logo. Leave clear space between "Bank" and the divider (manual ≈20–45% of logo height).'); }
+        else if (dGap > 0.75) { g1 = 'fail'; add('fail', 'Divider', `The divider is too far from the logo (${pct(dGap)} of logo height; manual ≈20–45%).`); }
+        if (dLen < 0.45) { g2 = 'fail'; add('fail', 'Divider', `The divider is too short (${pct(dLen)} of the strip height). In the manual it runs 55–85% of the strip height.`); }
+        else if (dLen < 0.5) { g2 = 'warn'; add('warn', 'Divider', `The divider is a little short (${pct(dLen)} of the strip height; manual 55–85%).`); }
+        P('Gap logo → divider', pct(dGap) + ' of logo height', '≈20–45%', g1);
+        P('Divider length', pct(dLen) + ' of strip height', '≈55–85%', g2);
         const dc = brightest(img, divider.x0, divider.x1, iy0, iy1);
         if (dc && divider.x1 - divider.x0 >= 2 && (dc[2] < 140 || dc[1] < 160)) add('fail', 'Divider', `The divider colour is ${hex(dc)}; it should be white.`);
       }
-      const tx0 = divider ? divider.x1 + 3 : we + 1;
+      const tx0 = divider ? divider.x1 + Math.max(3, Math.round(0.04 * h)) : we + 1;
       let tStart = -1, tEnd = -1;
-      for (let x = tx0; x <= x1; x++) if (colCnt[x - x0] >= Math.max(2, Math.round(0.05 * h))) { if (tStart < 0) tStart = x; tEnd = x; }
+      // small text blurs into the band colour, so use brightness here rather than the strict "white" class
+      const bright = (x, y) => { const q = (y * W + x) * 4; return 0.299 * data[q] + 0.587 * data[q + 1] + 0.114 * data[q + 2] > 180; };
+      for (let x = tx0; x <= x1 - e; x++) { let c = 0; for (let y = iy0; y <= iy1; y++) if (bright(x, y)) c++; if (c >= 1) { if (tStart < 0) tStart = x; tEnd = x; } }
       if (tStart < 0) add('fail', 'Offer text', 'The offer strip has no offer text, or the text is not white.');
       else {
         const tc = coreMean(img, cls, null, tStart, tEnd, y0, y1);
@@ -408,12 +449,52 @@ details.ref ul{margin:6px 0;padding-left:18px}
         if (divider) {
           const tg = (tStart - divider.x1) / h;
           metrics.textGap = tg;
-          if (tg < 0.04) add('fail', 'Offer text', 'The offer text touches the divider. Leave a small gap after the divider.');
-          else if (tg > 0.7) add('warn', 'Offer text', 'The offer text starts far from the divider. In the reference it is left-aligned just after the divider.');
+          let t1 = 'pass';
+          if (tg < 0.04) { t1 = 'fail'; add('fail', 'Offer text', 'The offer text touches the divider. Leave a small gap after the divider (manual ≈12–28% of strip height).'); }
+          else if (tg > 0.5) { t1 = 'fail'; add('fail', 'Offer text', `The offer text starts too far from the divider (${pct(tg)} of strip height; manual ≈12–28%). Left-align it just after the divider.`); }
+          P('Gap divider → offer text', pct(tg) + ' of strip height', '≈12–28%', t1);
         }
         // T&C detection (small line bottom-right, or vertical line at right edge)
         metrics.tnc = detectTnC(cls, W, tStart, tEnd, y0, y1, h);
         if (!metrics.tnc) add('warn', 'T&C', '"T&Cs apply." was not found inside the strip. The reference places it bottom-right (or vertically on the right edge). If T&Cs are shown elsewhere on the creative, ignore this.');
+      }
+    }
+
+    // --- equal space around the logo (manual: top ≈ bottom ≈ left ≈ right, ~15–20% of band height)
+    //     and equal space around the iMan ("i" symbol with its glow): top ≈ bottom ≈ left
+    {
+      const pale = (x, y) => { const q = (y * W + x) * 4, r = data[q], g = data[q + 1], b = data[q + 2]; return 0.299 * r + 0.587 * g + 0.114 * b > 165 && b >= 95; };
+      const xa = x0 + e, xb = divider ? divider.x0 - Math.max(2, Math.round(0.04 * h)) : (metrics.isStrip ? we + 1 : x1 - e);
+      const full = (n, len) => n > 0.85 * len; // a fully light row/column is an edge blend or border, not logo
+      const extent = (ca, cb) => {
+        let t = -1, bt = -1, l = -1, r = -1;
+        for (let y = iy0; y <= iy1; y++) { let c = 0; for (let x = ca; x <= cb; x++) if (pale(x, y)) c++; if (c && !full(c, cb - ca + 1)) { if (t < 0) t = y; bt = y; } }
+        for (let x = ca; x <= cb; x++) { let c = 0; for (let y = iy0; y <= iy1; y++) if (pale(x, y)) c++; if (c && !full(c, iy1 - iy0 + 1)) { if (l < 0) l = x; r = x; } }
+        return { t, b: bt, l, r };
+      };
+      const lg = extent(xa, xb);
+      if (lg.t >= 0) {
+        const gaps = { Top: lg.t - y0, Bottom: y1 - lg.b, Left: lg.l - x0 };
+        if (!metrics.isStrip) gaps.Right = x1 - lg.r;
+        const vals = Object.values(gaps), spread = Math.max(...vals) - Math.min(...vals), tol = 0.1 * h + 3;
+        metrics.gaps = gaps;
+        const txt = Object.entries(gaps).map(([k, v]) => k[0] + ' ' + pct(v / h)).join(' · ');
+        let st = 'pass';
+        if (Math.min(...vals) < 0.07 * h) { st = 'fail'; const k = Object.keys(gaps).find(k => gaps[k] === Math.min(...vals)); add('fail', 'Spacing', `The logo is cut or nearly touching the ${k.toLowerCase()} edge of the band (${pct(gaps[k] / h)} of band height). Keep equal space on all sides.`); }
+        else if (spread > tol) { st = 'fail'; add('fail', 'Spacing', `Space around the logo isn't equal on all sides (${txt} of band height). The manual keeps the same space top, bottom, left${metrics.isStrip ? '' : ' and right'}.`); }
+        else if (Math.max(...vals) > 0.35 * h) { st = 'fail'; add('fail', 'Spacing', `There is too much empty space around the logo in the band (${txt} of band height; manual ≈15–20%).`); }
+        P('Space around logo', txt, 'equal on all sides (≈15–20%)', st);
+        // iMan: columns of the "i" symbol only
+        const im = extent(lg.l, Math.min(xb, lg.l + Math.round(0.85 * wH)));
+        if (im.t >= 0) {
+          const ig = { Top: im.t - y0, Bottom: y1 - im.b, Left: lg.l - x0 };
+          const iv = Object.values(ig), isp = Math.max(...iv) - Math.min(...iv);
+          metrics.imanGaps = ig;
+          const itx = Object.entries(ig).map(([k, v]) => k[0] + ' ' + pct(v / h)).join(' · ');
+          let is2 = 'pass';
+          if (isp > tol) { is2 = 'fail'; add('fail', 'Spacing', `Space around the iMan ("i" symbol) isn't equal (${itx} of band height). Top, bottom and left space around the iMan must be the same.`); }
+          P('Space around iMan', itx, 'top = bottom = left', is2);
+        }
       }
     }
 
@@ -422,6 +503,23 @@ details.ref ul{margin:6px 0;padding-left:18px}
     if (wH < 14) add('warn', 'Size', `The logo is very small (wordmark ${wH}px tall at this resolution) and may not be legible.`);
 
     // --- clear space + separation from background
+    metrics.border = borderStats(img, x0, y0, x1, y1, h);
+    const frame = innerFrame(cls, W, x0, y0, x1, y1, h);
+    metrics.frame = frame;
+    let bs = 'pass', bTxt = 'none';
+    if (metrics.border.bordered.length || frame.length) {
+      bs = 'fail'; bTxt = 'white line on ' + [...new Set([...metrics.border.bordered, ...frame])].join(', ');
+      add('fail', 'Border', `The orange band has a white border/outline (${[...new Set([...metrics.border.bordered, ...frame])].join(', ')} edge). The manual's band has no border: remove the stroke.`);
+    } else if (!metrics.border.judgeable) bTxt = 'none (white background: outer edge can\'t be judged)';
+    P('White border around band', bTxt, 'none', bs);
+    if (h >= 40) {
+      // right-hand corners of an offer strip can hold "T&Cs apply.", so only the logo side is checked there
+      const corners = cornerStats(lab, comp.id, W, x0, y0, x1, y1, h, !metrics.isStrip);
+      metrics.corners = corners;
+      let cs = 'pass';
+      if (corners < 0.6) { cs = 'fail'; add('fail', 'Shape', 'The band has rounded or cut corners. The manual\'s band is a plain rectangle with square corners.'); }
+      P('Band corners', corners < 0.6 ? 'rounded / cut' : 'square', 'square', cs);
+    } else P('Band corners', 'too small to judge', 'square', 'na');
     const ring = ringStats(img, x0, y0, x1, y1, Math.max(3, Math.round(0.2 * h)));
     metrics.ring = ring;
     if (ring) {
@@ -430,6 +528,14 @@ details.ref ul{margin:6px 0;padding-left:18px}
         add('warn', 'Contrast', `The logo unit sits on a similar orange/red background (${hex(ring.median)}), so its edges don't stand out.`);
     }
 
+    // too few pixels to measure the manual's details reliably: report findings as notes, ask for the original file
+    if (h < 20) {
+      for (const i of issues) if (i.level === 'fail') { i.level = 'warn'; i.msg = 'Possible issue (logo too small in this image to be sure): ' + i.msg; }
+      for (const q of params) if (q.ok === 'fail') q.ok = 'warn';
+      for (let k = issues.length - 1; k >= 0; k--) if (issues[k].area === 'Size') issues.splice(k, 1);
+      issues.unshift({ level: 'warn', area: 'Size', msg: `The logo band is only ${h}px tall in this image, too small to check against the manual exactly. Upload the original full-size creative for an exact check.` });
+      metrics.lowRes = true;
+    }
     return { box: { x0, y0, x1, y1 }, word, divider, issues, metrics };
   }
 
@@ -504,6 +610,50 @@ details.ref ul{margin:6px 0;padding-left:18px}
     return n ? [r / n, g / n, b / n] : null;
   }
 
+  // white outline check: light band hugging the box, with a non-light background beyond it
+  function borderStats(img, x0, y0, x1, y1, h) {
+    const { data, width: W, height: H } = img;
+    const k = Math.max(2, Math.round(0.05 * h));
+    const lightAt = (x, y) => { const p = (y * W + x) * 4, r = data[p], g = data[p + 1], b = data[p + 2]; return 0.299 * r + 0.587 * g + 0.114 * b > 200 && Math.max(r, g, b) - Math.min(r, g, b) < 60; };
+    const sides = [];
+    const side = (name, pts) => { // pts(off) -> list of [x,y]
+      let inL = 0, inN = 0, outL = 0, outN = 0;
+      for (let o = 1; o <= k; o++) for (const [x, y] of pts(o)) { if (x < 0 || y < 0 || x >= W || y >= H) return; inN++; if (lightAt(x, y)) inL++; }
+      for (let o = k + 3; o <= 2 * k + 4; o++) for (const [x, y] of pts(o)) { if (x < 0 || y < 0 || x >= W || y >= H) return; outN++; if (lightAt(x, y)) outL++; }
+      // inner ring measured as the best single-pixel line (borders can be 1px)
+      let best = 0;
+      for (let o = 1; o <= k; o++) { let l = 0, n = 0; for (const [x, y] of pts(o)) { n++; if (lightAt(x, y)) l++; } best = Math.max(best, n ? l / n : 0); }
+      sides.push({ name, inner: best, outer: outN ? outL / outN : 0 });
+    };
+    const xs = (o, y) => { const a = []; for (let x = x0; x <= x1; x += 2) a.push([x, y]); return a; };
+    const ysd = (o, x) => { const a = []; for (let y = y0; y <= y1; y++) a.push([x, y]); return a; };
+    side('top', o => xs(o, y0 - o)); side('bottom', o => xs(o, y1 + o));
+    side('left', o => ysd(o, x0 - o)); side('right', o => ysd(o, x1 + o));
+    const bordered = sides.filter(s => s.inner >= 0.85 && s.outer <= 0.15);
+    return { sides, bordered: bordered.map(s => s.name), judgeable: sides.filter(s => s.outer <= 0.15).length };
+  }
+  // white line drawn just inside the band edge
+  function innerFrame(cls, W, x0, y0, x1, y1, h) {
+    const out = [], d = Math.max(2, Math.round(0.15 * h)), lt = i => cls[i] === 2 || cls[i] === 4;
+    const rowFull = y => { let c = 0, n = 0; for (let x = x0 + 2; x <= x1 - 2; x++) { n++; if (lt(y * W + x)) c++; } return c / n; };
+    const colFull = x => { let c = 0, n = 0; for (let y = y0 + 2; y <= y1 - 2; y++) { n++; if (lt(y * W + x)) c++; } return c / n; };
+    for (let y = y0 + 1; y <= y0 + d; y++) if (rowFull(y) > 0.9) { out.push('top (inside)'); break; }
+    for (let y = y1 - 1; y >= y1 - d; y--) if (rowFull(y) > 0.9) { out.push('bottom (inside)'); break; }
+    for (let x = x0 + 1; x <= x0 + d; x++) if (colFull(x) > 0.92) { out.push('left (inside)'); break; }
+    for (let x = x1 - 1; x >= x1 - d; x--) if (colFull(x) > 0.92) { out.push('right (inside)'); break; }
+    return out;
+  }
+  // fraction of brand pixels in the four corner squares (square corners ≈ 1)
+  function cornerStats(lab, id, W, x0, y0, x1, y1, h, right) {
+    const c = Math.max(3, Math.round(0.1 * h)); let worst = 1;
+    const cs = [[x0, y0, 1, 1], [x0, y1, 1, -1]]; if (right) cs.push([x1, y0, -1, 1], [x1, y1, -1, -1]);
+    for (const [cx, cy, sx, sy] of cs) {
+      let n = 0, b = 0;
+      for (let dy = 0; dy < c; dy++) for (let dx = 0; dx < c; dx++) { n++; if (lab[(cy + sy * dy) * W + cx + sx * dx] === id) b++; }
+      worst = Math.min(worst, b / n);
+    }
+    return worst;
+  }
   function ringStats(img, x0, y0, x1, y1, t) {
     const { data, width: W, height: H } = img, px = [];
     const pad = 2; // skip anti-aliased edge
@@ -565,7 +715,68 @@ details.ref ul{margin:6px 0;padding-left:18px}
     const units = cands.map(c => analyseUnit(img, cls, lab, c))
       // keep only things that actually look like the logo (or the region the user drew)
       .filter(u => { if (typeof DEBUG !== 'undefined' && DEBUG) console.log('unit', JSON.stringify(u.box), u.metrics.shape, u.metrics.symbolMaroon, u.metrics.aspectDev); return region || (u.word && (u.metrics.shape === undefined || u.metrics.shape > 0.4 || (u.metrics.shape > 0.2 && u.metrics.symbolMaroon >= 0.05 && Math.abs(u.metrics.aspectDev) < 0.5))); });
+    if (units.length) compareBands(img, units);
     return { units, width: img.width, height: img.height };
+  }
+
+  /* ---------- other logo bands (e.g. partner bank logos) next to / stacked with the ICICI band ---------- */
+  function findBands(img) {
+    const { data, width: W, height: H } = img, N = W * H, lab = new Int32Array(N), stack = new Int32Array(N), out = [];
+    let id = 0;
+    const near = (i, j) => { const a = i * 4, b = j * 4; return Math.abs(data[a] - data[b]) + Math.abs(data[a + 1] - data[b + 1]) + Math.abs(data[a + 2] - data[b + 2]) <= 20; };
+    for (let s0 = 0; s0 < N; s0++) {
+      if (lab[s0]) continue;
+      id++; let sp = 0; stack[sp++] = s0; lab[s0] = id;
+      let cnt = 0, x0 = W, y0 = H, x1 = 0, y1 = 0;
+      while (sp) {
+        const i = stack[--sp], x = i % W, y = (i - x) / W; cnt++;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (x > 0 && !lab[i - 1] && near(i, i - 1)) { lab[i - 1] = id; stack[sp++] = i - 1; }
+        if (x < W - 1 && !lab[i + 1] && near(i, i + 1)) { lab[i + 1] = id; stack[sp++] = i + 1; }
+        if (y > 0 && !lab[i - W] && near(i, i - W)) { lab[i - W] = id; stack[sp++] = i - W; }
+        if (y < H - 1 && !lab[i + W] && near(i, i + W)) { lab[i + W] = id; stack[sp++] = i + W; }
+      }
+      const w = x1 - x0 + 1, h = y1 - y0 + 1;
+      if (cnt < 300 || h < 10 || w < 20) continue;
+      if (x0 <= 1 || y0 <= 1 || x1 >= W - 2 || y1 >= H - 2) continue;          // touches the edge: background / cropped
+      if (w * h > 0.6 * N) continue;
+      const ar = w / h; if (ar < 1.2 || ar > 25) continue;
+      const holes = 1 - cnt / (w * h); if (holes < 0.04 || holes > 0.85) continue; // needs something (a logo) inside
+      // rectangular outline: the region must run along all four sides of its box (rounded corners allowed)
+      const rc = Math.round(0.18 * Math.min(w, h));
+      const sideFrac = (pts) => { let n = 0, k = 0; for (const [x, y] of pts) { n++; if (lab[y * W + x] === id) k++; } return n ? k / n : 0; };
+      const row = (y) => { const a = []; for (let x = x0 + rc; x <= x1 - rc; x++) a.push([x, y]); return a; };
+      const col = (x) => { const a = []; for (let y = y0 + rc; y <= y1 - rc; y++) a.push([x, y]); return a; };
+      const best = (f, a, b) => Math.max(f(a), f(b));
+      const t = best(y => sideFrac(row(y)), y0, y0 + 1), bt = best(y => sideFrac(row(y)), y1, y1 - 1);
+      const l = best(x => sideFrac(col(x)), x0, x0 + 1), r = best(x => sideFrac(col(x)), x1, x1 - 1);
+      if (Math.min(t, bt, l, r) < 0.85) continue;
+      out.push({ x0, y0, x1, y1, w, h });
+    }
+    return out;
+  }
+  function compareBands(img, units) {
+    let bands = null;
+    for (const u of units) {
+      const b = u.box, hU = b.y1 - b.y0 + 1, wU = b.x1 - b.x0 + 1;
+      if (!bands) bands = findBands(img);
+      const others = bands.filter(o => {
+        const ix = Math.min(o.x1, b.x1) - Math.max(o.x0, b.x0), iy = Math.min(o.y1, b.y1) - Math.max(o.y0, b.y0);
+        if (o.x0 <= b.x0 + 2 && o.x1 >= b.x1 - 2 && o.y0 <= b.y0 + 2 && o.y1 >= b.y1 - 2) return false; // container holding our band
+        if (ix > 0 && iy > 0) return false;                                                          // overlaps our band
+        const sameRow = iy >= 0.5 * Math.min(hU, o.h) && (Math.max(o.x0, b.x0) - Math.min(o.x1, b.x1)) <= 8 * hU;
+        const stacked = ix >= 0.3 * Math.min(wU, o.w) && o.w >= 0.5 * wU && o.w <= 2 * wU && (Math.max(o.y0, b.y0) - Math.min(o.y1, b.y1)) <= 2.5 * hU;
+        return sameRow || stacked;
+      });
+      u.metrics.otherBands = others;
+      const bigger = others.filter(o => o.h > hU * 1.04 + 1);
+      const p = u.metrics.params;
+      if (bigger.length) {
+        const m = Math.max(...bigger.map(o => o.h));
+        u.issues.push({ level: u.metrics.lowRes ? 'warn' : 'fail', area: 'Band height', msg: `The ICICI Bank band (${hU}px tall) is smaller than another logo band next to it (${m}px tall). Our band must not be smaller than any other bank's logo band: make it at least ${m}px tall (logo scaled with proportions locked).` });
+        p && p.push({ name: 'Band height vs other logo bands', value: `ICICI ${hU}px · other ${m}px`, ref: 'ICICI ≥ others', ok: u.metrics.lowRes ? 'warn' : 'fail' });
+      } else p && p.push({ name: 'Band height vs other logo bands', value: others.length ? `ICICI ${hU}px · others ≤ ${Math.max(...others.map(o => o.h))}px` : 'no other logo band found', ref: 'ICICI ≥ others', ok: 'pass' });
+    }
   }
 
   function calibrate(img) {
@@ -587,7 +798,7 @@ ICICICheck.setRef({"wordAspect":8.814285714285715,"grid":[0,0,0,0.042,0.143,0.04
 'use strict';
 const C = ICICICheck, MAX = 2400;
 const CHECKS = [
-  ['Proportion','Not stretched'],['Artwork','Artwork / font'],['Symbol','"i" symbol'],['Colour','Colours'],['Gradient','Gradient'],
+  ['Proportion','Not stretched'],['Artwork','Artwork / font'],['Symbol','"i" symbol'],['Glow','Glow around "i"'],['Colour','Colours'],['Gradient','Gradient'],['Border','No white border'],['Shape','Square corners'],['Spacing','Equal spacing'],['Band height','Band ≥ other banks'],
   ['Grid','Padding / grid'],['Divider','Divider'],['Offer text','Offer text'],['T&C','T&Cs apply'],['Placement','Not cut off'],
   ['Size','Legible size'],['Clear space','Clear space'],['Contrast','Background contrast']];
 const STRIP_ONLY = new Set(['Divider','Offer text','T&C']);
@@ -750,15 +961,16 @@ function reportEl(it) {
     });
     if (!u.issues.length) ul.innerHTML = '<li><span class="ico pass">✓</span><span>No issues found. The logo unit matches the reference.</span></li>';
     box.appendChild(ul);
-    // measured values
-    const ms = document.createElement('div'); ms.className = 'measures';
-    const parts = [];
-    if (m.aspect) parts.push(`Ratio ${m.aspect.toFixed(2)} (ref ${C.REF.wordAspect.toFixed(2)})`);
-    if (m.shape !== undefined) parts.push(`Artwork match ${Math.round(m.shape * 100)}%`);
-    if (m.top) parts.push(`Top <span class="swatch" style="background:${C.hex(m.top)}"></span> ${C.hex(m.top)}`);
-    if (m.bot) parts.push(`Bottom <span class="swatch" style="background:${C.hex(m.bot)}"></span> ${C.hex(m.bot)}`);
-    ms.innerHTML = parts.map(p => `<span>${p}</span>`).join('');
-    box.appendChild(ms);
+    // every measured parameter next to the manual's value
+    if (m.params && m.params.length) {
+      const rows = [...m.params];
+      if (m.shape !== undefined) rows.splice(1, 0, { name: 'Artwork match', value: Math.round(m.shape * 100) + '%', ref: 'exact (≥ ' + Math.round((m.minSim || 0.85) * 100) + '%)', ok: u.issues.some(x => x.area === 'Artwork' && x.level === 'fail') ? 'fail' : u.issues.some(x => x.area === 'Artwork') ? 'warn' : 'pass' });
+      if (m.wordColour) rows.push({ name: 'Wordmark colour', value: C.hex(m.wordColour), ref: '#FFFFFF', ok: u.issues.some(x => x.area === 'Colour' && /Wordmark/.test(x.msg)) ? 'fail' : 'pass' });
+      const det = document.createElement('details'); det.className = 'params'; det.open = s !== 'pass';
+      const sw = v => /^#[0-9A-F]{6}$/.test(v) ? `<span class="swatch" style="background:${v}"></span> ${v}` : esc(v);
+      det.innerHTML = `<summary>Measurements vs manual (${rows.length})</summary><table><thead><tr><th>Parameter</th><th>Creative</th><th>Manual</th><th></th></tr></thead><tbody>${rows.map(r => `<tr class="${r.ok}"><td>${esc(r.name)}</td><td>${sw(r.value)}</td><td>${r.ref.startsWith('#') ? sw(r.ref.split(' ')[0]) + ' ' + esc(r.ref.split(' ').slice(1).join(' ')) : esc(r.ref)}</td><td><span class="ico ${r.ok}">${{ pass: '✓', warn: '!', fail: '✕', na: '–' }[r.ok]}</span></td></tr>`).join('')}</tbody></table>`;
+      box.appendChild(det);
+    }
     // checklist
     const ck = document.createElement('div'); ck.className = 'checks';
     for (const [area, label] of CHECKS) {
@@ -775,6 +987,8 @@ function reportEl(it) {
   });
   return frag;
 }
+
+function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 function textReport(it) {
   const lines = [`${it.name}: ${LABEL[it.status]}`];
