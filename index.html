@@ -130,7 +130,8 @@ details.ref ul{margin:6px 0;padding-left:18px}
         <li><b>Band</b>: a plain rectangle with square corners and no white border or outline, inside or outside. It must not be shorter than any other bank's logo band placed beside it or stacked with it.</li>
         <li><b>Equal spacing</b>: the space around the logo is equal on all sides (top, bottom, left and right, about 15–20% of the band height). The space around the iMan ("i" symbol with its glow) is also equal at the top, bottom and left.</li>
         <li><b>Colours</b>: the wordmark is pure white and the box uses the ICICI gradient: <span class="swatch" style="background:#EC7E1C"></span> orange #EC7E1C at the top to <span class="swatch" style="background:#BC2E29"></span> red #BC2E29 at the bottom. A flat fill or an upside-down gradient fails.</li>
-        <li><b>Grid (as per manual)</b>: the wordmark is 68% of the band height. In offer strips, the divider sits 20–45% of the logo height after "Bank", runs 55–85% of the strip height, and the offer text starts 12–28% of the strip height after it.</li>
+        <li><b>Height</b>: the band can be any height. The only height rule is that it must not be shorter than another bank's logo band in the same creative.</li>
+        <li><b>Offer strip grid (as per manual)</b>: in offer strips, the divider sits 20–45% of the logo height after "Bank", runs 55–85% of the strip height, and the offer text starts 12–28% of the strip height after it.</li>
         <li><b>Offer strip</b>: a thin white vertical divider after "Bank", then white offer text left-aligned after the divider and kept inside the strip. "T&amp;Cs apply." sits bottom-right or vertically on the right edge.</li>
         <li><b>Placement</b>: the unit isn't cut off by the edge of the creative, is big enough to read, has clear space around it and stands out from the background.</li>
         <li><b>Offer text font</b>: can't be identified reliably from an image, so check it by eye. The reference uses a clean rounded sans-serif in white, with the offer value in bold.</li>
@@ -410,12 +411,7 @@ details.ref ul{margin:6px 0;padding-left:18px}
     for (let y = iy0; y <= iy1; y++) { let c = 0; for (let x = xs; x <= we; x++) if (L(x, y)) c++; if (c >= 2 && c < 0.85 * (we - xs + 1)) { if (pt < 0) pt = y; pb = y; } }
     const padL = (xs - x0) / wH, padT = (pt - y0) / wH, padB = (y1 - pb) / wH;
     metrics.pad = { l: padL, t: padT, b: padB };
-    // Manual: wordmark = 68% of band height, top gap ≈21%, bottom gap ≈25%, left gap ≈55% of wordmark height
-    const fill = wH / h, fTol = 0.05 + 1.5 / h, nT = 2 / wH;
-    let fs = 'pass';
-    if (fill < 0.68 - fTol) { fs = 'fail'; add('fail', 'Grid', `The logo is too small for its band: the wordmark is ${pct(fill)} of the band height; the manual has 68%. Reduce the band height or enlarge the logo (proportions locked).`); }
-    else if (fill > 0.68 + fTol) { fs = 'fail'; add('fail', 'Grid', `The logo is too big for its band: the wordmark is ${pct(fill)} of the band height; the manual has 68%. Keep the standard padding above and below the logo.`); }
-    P('Logo height in band', pct(fill), '68% ±' + Math.round(fTol * 100) + '%', fs);
+    // Band height is free (no fixed logo-to-band ratio). Only rule: not shorter than another bank's band (compareBands).
 
     // --- offer strip
     const extra = x1 - we;
@@ -482,8 +478,7 @@ details.ref ul{margin:6px 0;padding-left:18px}
         let st = 'pass';
         if (Math.min(...vals) < 0.07 * h) { st = 'fail'; const k = Object.keys(gaps).find(k => gaps[k] === Math.min(...vals)); add('fail', 'Spacing', `The logo is cut or nearly touching the ${k.toLowerCase()} edge of the band (${pct(gaps[k] / h)} of band height). Keep equal space on all sides.`); }
         else if (spread > tol) { st = 'fail'; add('fail', 'Spacing', `Space around the logo isn't equal on all sides (${txt} of band height). The manual keeps the same space top, bottom, left${metrics.isStrip ? '' : ' and right'}.`); }
-        else if (Math.max(...vals) > 0.35 * h) { st = 'fail'; add('fail', 'Spacing', `There is too much empty space around the logo in the band (${txt} of band height; manual ≈15–20%).`); }
-        P('Space around logo', txt, 'equal on all sides (≈15–20%)', st);
+        P('Space around logo', txt, 'equal on all sides', st);
         // iMan: columns of the "i" symbol only
         const im = extent(lg.l, Math.min(xb, lg.l + Math.round(0.85 * wH)));
         if (im.t >= 0) {
@@ -500,7 +495,6 @@ details.ref ul{margin:6px 0;padding-left:18px}
 
     // --- placement / size
     if (x0 <= 1 || y0 <= 1 || x1 >= W - 2 || y1 >= Himg - 2) add('fail', 'Placement', 'The logo unit is cut off by the edge of the creative.');
-    if (wH < 14) add('warn', 'Size', `The logo is very small (wordmark ${wH}px tall at this resolution) and may not be legible.`);
 
     // --- clear space + separation from background
     metrics.border = borderStats(img, x0, y0, x1, y1, h);
@@ -532,8 +526,7 @@ details.ref ul{margin:6px 0;padding-left:18px}
     if (h < 20) {
       for (const i of issues) if (i.level === 'fail') { i.level = 'warn'; i.msg = 'Possible issue (logo too small in this image to be sure): ' + i.msg; }
       for (const q of params) if (q.ok === 'fail') q.ok = 'warn';
-      for (let k = issues.length - 1; k >= 0; k--) if (issues[k].area === 'Size') issues.splice(k, 1);
-      issues.unshift({ level: 'warn', area: 'Size', msg: `The logo band is only ${h}px tall in this image, too small to check against the manual exactly. Upload the original full-size creative for an exact check.` });
+      issues.unshift({ level: 'warn', area: 'Resolution', msg: `This image has too few pixels on the logo (${h}px tall) to measure every detail exactly. Upload the original full-size creative for an exact check.` });
       metrics.lowRes = true;
     }
     return { box: { x0, y0, x1, y1 }, word, divider, issues, metrics };
@@ -800,7 +793,7 @@ const C = ICICICheck, MAX = 2400;
 const CHECKS = [
   ['Proportion','Not stretched'],['Artwork','Artwork / font'],['Symbol','"i" symbol'],['Glow','Glow around "i"'],['Colour','Colours'],['Gradient','Gradient'],['Border','No white border'],['Shape','Square corners'],['Spacing','Equal spacing'],['Band height','Band ≥ other banks'],
   ['Grid','Padding / grid'],['Divider','Divider'],['Offer text','Offer text'],['T&C','T&Cs apply'],['Placement','Not cut off'],
-  ['Size','Legible size'],['Clear space','Clear space'],['Contrast','Background contrast']];
+  ['Clear space','Clear space'],['Contrast','Background contrast']];
 const STRIP_ONLY = new Set(['Divider','Offer text','T&C']);
 const COL = { pass:'#1E7B46', warn:'#C98200', fail:'#D93025' };
 const items = [];
