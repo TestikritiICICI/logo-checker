@@ -127,10 +127,10 @@ details.ref ul{margin:6px 0;padding-left:18px}
         <li><b>Proportion</b>: the logo isn't stretched or squashed. The width-to-height ratio of the "i ICICI Bank" wordmark must match the master logo.</li>
         <li><b>Exact logo</b>: the wordmark shape (letters, italic slant, letter spacing) must match the master artwork. A full-size logo needs at least an 85% match, allowing only for image compression. Stretched, squashed, cut or distorted logos fail.</li>
         <li><b>"i" symbol and glow</b>: the maroon "i" disc is present, with the soft pale glow around it as in the manual. A missing glow, or an extra or oversized glow, fails.</li>
-        <li><b>Band</b>: a plain rectangle with square corners and no white border or outline, inside or outside. It must not be shorter than any other bank's logo band placed beside it or stacked with it.</li>
-        <li><b>Equal spacing</b>: the space around the logo is equal on all sides (top, bottom, left and right, about 15–20% of the band height). The space around the iMan ("i" symbol with its glow) is also equal at the top, bottom and left.</li>
+        <li><b>Band</b>: a plain rectangle with square corners and no white border or outline, inside or outside.</li>
+        <li><b>Equal spacing, no blank space</b>: the space around the logo is equal on all sides (top, bottom, left and right). The space around the iMan ("i" symbol with its glow) is equal at the top, bottom and left. No side may have unnecessary blank space: each gap stays within about 20–30% of the logo height, as in the manual, and an offer strip can't end in a long empty stretch.</li>
         <li><b>Colours</b>: the wordmark is pure white and the box uses the ICICI gradient: <span class="swatch" style="background:#EC7E1C"></span> orange #EC7E1C at the top to <span class="swatch" style="background:#BC2E29"></span> red #BC2E29 at the bottom. A flat fill or an upside-down gradient fails.</li>
-        <li><b>Height</b>: the band can be any height. The only height rule is that it must not be shorter than another bank's logo band in the same creative.</li>
+        <li><b>Logo size</b>: if other brands' logos appear beside or above/below the ICICI logo, the ICICI logo must not be shorter than any of them. Logos are compared to each other, not their bands or boxes. If there are no other logos, size isn't checked.</li>
         <li><b>Offer strip grid (as per manual)</b>: in offer strips, the divider sits 20–45% of the logo height after "Bank", runs 55–85% of the strip height, and the offer text starts 12–28% of the strip height after it.</li>
         <li><b>Offer strip</b>: a thin white vertical divider after "Bank", then white offer text left-aligned after the divider and kept inside the strip. "T&amp;Cs apply." sits bottom-right or vertically on the right edge.</li>
         <li><b>Placement</b>: the unit isn't cut off by the edge of the creative, is big enough to read, has clear space around it and stands out from the background.</li>
@@ -411,7 +411,7 @@ details.ref ul{margin:6px 0;padding-left:18px}
     for (let y = iy0; y <= iy1; y++) { let c = 0; for (let x = xs; x <= we; x++) if (L(x, y)) c++; if (c >= 2 && c < 0.85 * (we - xs + 1)) { if (pt < 0) pt = y; pb = y; } }
     const padL = (xs - x0) / wH, padT = (pt - y0) / wH, padB = (y1 - pb) / wH;
     metrics.pad = { l: padL, t: padT, b: padB };
-    // Band height is free (no fixed logo-to-band ratio). Only rule: not shorter than another bank's band (compareBands).
+    // Band height/width are free. Only size rule: the ICICI logo must not be smaller than another brand's logo (compareLogos).
 
     // --- offer strip
     const extra = x1 - we;
@@ -452,6 +452,8 @@ details.ref ul{margin:6px 0;padding-left:18px}
         }
         // T&C detection (small line bottom-right, or vertical line at right edge)
         metrics.tnc = detectTnC(cls, W, tStart, tEnd, y0, y1, h);
+        const blankR = (x1 - tEnd) / h;
+        if (blankR > 0.9) add('fail', 'Spacing', `Unnecessary blank space at the right end of the strip (${pct(blankR)} of the strip height after the offer text). Trim the strip or let the text use the space.`);
         if (!metrics.tnc) add('warn', 'T&C', '"T&Cs apply." was not found inside the strip. The reference places it bottom-right (or vertically on the right edge). If T&Cs are shown elsewhere on the creative, ignore this.');
       }
     }
@@ -474,11 +476,15 @@ details.ref ul{margin:6px 0;padding-left:18px}
         if (!metrics.isStrip) gaps.Right = x1 - lg.r;
         const vals = Object.values(gaps), spread = Math.max(...vals) - Math.min(...vals), tol = 0.1 * h + 3;
         metrics.gaps = gaps;
+        metrics.logoH = lg.b - lg.t + 1;
         const txt = Object.entries(gaps).map(([k, v]) => k[0] + ' ' + pct(v / h)).join(' · ');
         let st = 'pass';
         if (Math.min(...vals) < 0.07 * h) { st = 'fail'; const k = Object.keys(gaps).find(k => gaps[k] === Math.min(...vals)); add('fail', 'Spacing', `The logo is cut or nearly touching the ${k.toLowerCase()} edge of the band (${pct(gaps[k] / h)} of band height). Keep equal space on all sides.`); }
         else if (spread > tol) { st = 'fail'; add('fail', 'Spacing', `Space around the logo isn't equal on all sides (${txt} of band height). The manual keeps the same space top, bottom, left${metrics.isStrip ? '' : ' and right'}.`); }
-        P('Space around logo', txt, 'equal on all sides', st);
+        // no unnecessary blank space: in the manual each gap is ≤ ~30% of the logo height
+        const lH = lg.b - lg.t + 1, big = Object.entries(gaps).filter(([k, v]) => v > 0.45 * lH + 3);
+        if (st === 'pass' && big.length) { st = 'fail'; add('fail', 'Spacing', `Unnecessary blank space in the band (${big.map(([k, v]) => k.toLowerCase() + ' ' + Math.round(v / lH * 100) + '%').join(', ')} of logo height). Trim the band so the space around the logo matches the manual (about 20–30% of the logo height on each side).`); }
+        P('Space around logo', txt, 'equal on all sides, no extra blank space', st);
         // iMan: columns of the "i" symbol only
         const im = extent(lg.l, Math.min(xb, lg.l + Math.round(0.85 * wH)));
         if (im.t >= 0) {
@@ -708,13 +714,14 @@ details.ref ul{margin:6px 0;padding-left:18px}
     const units = cands.map(c => analyseUnit(img, cls, lab, c))
       // keep only things that actually look like the logo (or the region the user drew)
       .filter(u => { if (typeof DEBUG !== 'undefined' && DEBUG) console.log('unit', JSON.stringify(u.box), u.metrics.shape, u.metrics.symbolMaroon, u.metrics.aspectDev); return region || (u.word && (u.metrics.shape === undefined || u.metrics.shape > 0.4 || (u.metrics.shape > 0.2 && u.metrics.symbolMaroon >= 0.05 && Math.abs(u.metrics.aspectDev) < 0.5))); });
-    if (units.length) compareBands(img, units);
+    if (units.length) compareLogos(img, units);
     return { units, width: img.width, height: img.height };
   }
 
-  /* ---------- other logo bands (e.g. partner bank logos) next to / stacked with the ICICI band ---------- */
-  function findBands(img) {
-    const { data, width: W, height: H } = img, N = W * H, lab = new Int32Array(N), stack = new Int32Array(N), out = [];
+  /* ---------- other brand logos next to / stacked with the ICICI logo (logo-to-logo height) ---------- */
+  // 1) split the image into smooth regions; big regions, edge regions and rectangular boxes/cards are background
+  function segment(img) {
+    const { data, width: W, height: H } = img, N = W * H, lab = new Int32Array(N), stack = new Int32Array(N), bg = [0];
     let id = 0;
     const near = (i, j) => { const a = i * 4, b = j * 4; return Math.abs(data[a] - data[b]) + Math.abs(data[a + 1] - data[b + 1]) + Math.abs(data[a + 2] - data[b + 2]) <= 20; };
     for (let s0 = 0; s0 < N; s0++) {
@@ -729,46 +736,104 @@ details.ref ul{margin:6px 0;padding-left:18px}
         if (y > 0 && !lab[i - W] && near(i, i - W)) { lab[i - W] = id; stack[sp++] = i - W; }
         if (y < H - 1 && !lab[i + W] && near(i, i + W)) { lab[i + W] = id; stack[sp++] = i + W; }
       }
-      const w = x1 - x0 + 1, h = y1 - y0 + 1;
-      if (cnt < 300 || h < 10 || w < 20) continue;
-      if (x0 <= 1 || y0 <= 1 || x1 >= W - 2 || y1 >= H - 2) continue;          // touches the edge: background / cropped
-      if (w * h > 0.6 * N) continue;
-      const ar = w / h; if (ar < 1.2 || ar > 25) continue;
-      const holes = 1 - cnt / (w * h); if (holes < 0.04 || holes > 0.85) continue; // needs something (a logo) inside
-      // rectangular outline: the region must run along all four sides of its box (rounded corners allowed)
-      const rc = Math.round(0.18 * Math.min(w, h));
-      const sideFrac = (pts) => { let n = 0, k = 0; for (const [x, y] of pts) { n++; if (lab[y * W + x] === id) k++; } return n ? k / n : 0; };
-      const row = (y) => { const a = []; for (let x = x0 + rc; x <= x1 - rc; x++) a.push([x, y]); return a; };
-      const col = (x) => { const a = []; for (let y = y0 + rc; y <= y1 - rc; y++) a.push([x, y]); return a; };
-      const best = (f, a, b) => Math.max(f(a), f(b));
-      const t = best(y => sideFrac(row(y)), y0, y0 + 1), bt = best(y => sideFrac(row(y)), y1, y1 - 1);
-      const l = best(x => sideFrac(col(x)), x0, x0 + 1), r = best(x => sideFrac(col(x)), x1, x1 - 1);
-      if (Math.min(t, bt, l, r) < 0.85) continue;
-      out.push({ x0, y0, x1, y1, w, h });
+      const w = x1 - x0 + 1, h = y1 - y0 + 1, edge = x0 <= 1 || y0 <= 1 || x1 >= W - 2 || y1 >= H - 2;
+      let isBg = cnt >= 0.004 * N || (edge && cnt >= 200);
+      if (!isBg && cnt >= 300 && h >= 10 && w >= 20) {
+        // a filled rectangle/card (e.g. a partner's white box) counts as background, so we measure the logo inside it
+        const holes = 1 - cnt / (w * h), rc = Math.round(0.18 * Math.min(w, h));
+        if (holes >= 0.04 && holes <= 0.85) {
+          const frac = (xa, ya, xb, yb) => { let n = 0, k = 0; for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) { n++; if (lab[y * W + x] === id) k++; } return n ? k / n : 0; };
+          const t = Math.max(frac(x0 + rc, y0, x1 - rc, y0), frac(x0 + rc, y0 + 1, x1 - rc, y0 + 1));
+          const bt = Math.max(frac(x0 + rc, y1, x1 - rc, y1), frac(x0 + rc, y1 - 1, x1 - rc, y1 - 1));
+          const l = Math.max(frac(x0, y0 + rc, x0, y1 - rc), frac(x0 + 1, y0 + rc, x0 + 1, y1 - rc));
+          const r = Math.max(frac(x1, y0 + rc, x1, y1 - rc), frac(x1 - 1, y0 + rc, x1 - 1, y1 - rc));
+          if (Math.min(t, bt, l, r) >= 0.85) isBg = true;
+        }
+      }
+      bg[id] = isBg ? 1 : 0;
     }
-    return out;
+    return { lab, bg };
   }
-  function compareBands(img, units) {
-    let bands = null;
+
+  // 2) coloured foreground objects near the ICICI unit, merged into logo lockups (icon + name)
+  function findOtherLogos(img, seg, u, allUnits) {
+    const { data, width: W, height: H } = img, { lab, bg } = seg, b = u.box, hU = b.y1 - b.y0 + 1;
+    const logoH = u.metrics.logoH || (u.word.y1 - u.word.y0 + 1);
+    const wy0 = Math.max(0, Math.round(b.y0 - 3 * hU)), wy1 = Math.min(H - 1, Math.round(b.y1 + 3 * hU));
+    const inUnit = (x, y) => allUnits.some(v => x >= v.box.x0 - 2 && x <= v.box.x1 + 2 && y >= v.box.y0 - 2 && y <= v.box.y1 + 2);
+    const fg = (x, y) => !bg[lab[y * W + x]] && !inUnit(x, y);
+    const seen = new Uint8Array(W * H), stack = [], comps = [];
+    const hsvAt = i => { const p = i * 4; return hsv(data[p], data[p + 1], data[p + 2]); };
+    for (let y = wy0; y <= wy1; y++) for (let x = 0; x < W; x++) {
+      const i0 = y * W + x; if (seen[i0] || !fg(x, y)) continue;
+      seen[i0] = 1; stack.length = 0; stack.push(i0);
+      const px = []; let x0 = x, x1 = x, y0 = y, y1 = y;
+      while (stack.length) {
+        const i = stack.pop(), cx = i % W, cy = (i - cx) / W; px.push(i);
+        if (cx < x0) x0 = cx; if (cx > x1) x1 = cx; if (cy < y0) y0 = cy; if (cy > y1) y1 = cy;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < wy0 || nx >= W || ny > wy1) continue;
+          const j = ny * W + nx; if (!seen[j] && fg(nx, ny)) { seen[j] = 1; stack.push(j); }
+        }
+      }
+      if (px.length < 15) continue;
+      // outlines (anti-aliased edges of cards, frames, borders) are not logos: almost nothing inside their box
+      {
+        const t = Math.max(4, Math.round(0.15 * Math.min(x1 - x0 + 1, y1 - y0 + 1)));
+        let inner = 0;
+        for (const i of px) { const cx = i % W, cy = (i - cx) / W; if (cx > x0 + t && cx < x1 - t && cy > y0 + t && cy < y1 - t) inner++; }
+        if (inner < 0.1 * px.length && Math.max(x1 - x0, y1 - y0) > 1.5 * logoH) continue;
+      }
+      // background colour around the object
+      let rr = 0, rg = 0, rb = 0, rn = 0;
+      for (let yy = Math.max(0, y0 - 3); yy <= Math.min(H - 1, y1 + 3); yy++) for (let xx = Math.max(0, x0 - 3); xx <= Math.min(W - 1, x1 + 3); xx++) {
+        if (yy >= y0 && yy <= y1 && xx >= x0 && xx <= x1) continue;
+        const j = yy * W + xx; if (bg[lab[j]]) { const p = j * 4; rr += data[p]; rg += data[p + 1]; rb += data[p + 2]; rn++; }
+      }
+      const ring = rn ? hsv(rr / rn, rg / rn, rb / rn) : { h: 0, s: 0, v: 1 };
+      let col = 0;
+      for (const i of px) {
+        const c = hsvAt(i);
+        if (c.s >= 0.35 && c.v >= 0.25 && (ring.s < 0.25 || hueDist(c.h, ring.h) >= 25)) col++;
+      }
+      if (col >= 8 && col >= 0.3 * px.length) comps.push({ x0, y0, x1, y1 });
+    }
+    // merge pieces that sit close together into one logo
+    const g = Math.max(3, 0.3 * logoH);
+    let merged = true;
+    while (merged) {
+      merged = false;
+      for (let i = 0; i < comps.length && !merged; i++) for (let j = i + 1; j < comps.length; j++) {
+        const A = comps[i], B = comps[j];
+        if (A.x0 - g <= B.x1 && B.x0 - g <= A.x1 && A.y0 - g <= B.y1 && B.y0 - g <= A.y1) {
+          A.x0 = Math.min(A.x0, B.x0); A.y0 = Math.min(A.y0, B.y0); A.x1 = Math.max(A.x1, B.x1); A.y1 = Math.max(A.y1, B.y1);
+          comps.splice(j, 1); merged = true; break;
+        }
+      }
+    }
+    return comps.map(c => ({ ...c, w: c.x1 - c.x0 + 1, h: c.y1 - c.y0 + 1 })).filter(o => {
+      if (o.x0 <= 1 || o.y0 <= 1 || o.x1 >= W - 2 || o.y1 >= H - 2) return false;      // photo / cropped artwork
+      if (o.h < 0.35 * logoH || o.w < 0.35 * logoH || o.h > 8 * logoH) return false;
+      const ix = Math.min(o.x1, b.x1) - Math.max(o.x0, b.x0), iy = Math.min(o.y1, b.y1) - Math.max(o.y0, b.y0);
+      const sameRow = iy >= 0.5 * Math.min(hU, o.h) && (Math.max(o.x0, b.x0) - Math.min(o.x1, b.x1)) <= 10 * hU;
+      const stacked = ix > 0 && (Math.max(o.y0, b.y0) - Math.min(o.y1, b.y1)) <= 2.5 * hU;
+      return sameRow || stacked;
+    });
+  }
+
+  function compareLogos(img, units) {
+    const seg = segment(img);
     for (const u of units) {
-      const b = u.box, hU = b.y1 - b.y0 + 1, wU = b.x1 - b.x0 + 1;
-      if (!bands) bands = findBands(img);
-      const others = bands.filter(o => {
-        const ix = Math.min(o.x1, b.x1) - Math.max(o.x0, b.x0), iy = Math.min(o.y1, b.y1) - Math.max(o.y0, b.y0);
-        if (o.x0 <= b.x0 + 2 && o.x1 >= b.x1 - 2 && o.y0 <= b.y0 + 2 && o.y1 >= b.y1 - 2) return false; // container holding our band
-        if (ix > 0 && iy > 0) return false;                                                          // overlaps our band
-        const sameRow = iy >= 0.5 * Math.min(hU, o.h) && (Math.max(o.x0, b.x0) - Math.min(o.x1, b.x1)) <= 8 * hU;
-        const stacked = ix >= 0.3 * Math.min(wU, o.w) && o.w >= 0.5 * wU && o.w <= 2 * wU && (Math.max(o.y0, b.y0) - Math.min(o.y1, b.y1)) <= 2.5 * hU;
-        return sameRow || stacked;
-      });
-      u.metrics.otherBands = others;
-      const bigger = others.filter(o => o.h > hU * 1.04 + 1);
+      const others = findOtherLogos(img, seg, u, units);
+      const logoH = u.metrics.logoH || (u.word.y1 - u.word.y0 + 1);
+      u.metrics.otherLogos = others;
       const p = u.metrics.params;
+      const bigger = others.filter(o => o.h > logoH * 1.05 + 2);
       if (bigger.length) {
         const m = Math.max(...bigger.map(o => o.h));
-        u.issues.push({ level: u.metrics.lowRes ? 'warn' : 'fail', area: 'Band height', msg: `The ICICI Bank band (${hU}px tall) is smaller than another logo band next to it (${m}px tall). Our band must not be smaller than any other bank's logo band: make it at least ${m}px tall (logo scaled with proportions locked).` });
-        p && p.push({ name: 'Band height vs other logo bands', value: `ICICI ${hU}px · other ${m}px`, ref: 'ICICI ≥ others', ok: u.metrics.lowRes ? 'warn' : 'fail' });
-      } else p && p.push({ name: 'Band height vs other logo bands', value: others.length ? `ICICI ${hU}px · others ≤ ${Math.max(...others.map(o => o.h))}px` : 'no other logo band found', ref: 'ICICI ≥ others', ok: 'pass' });
+        u.issues.push({ level: u.metrics.lowRes ? 'warn' : 'fail', area: 'Logo size', msg: `The ICICI Bank logo (${logoH}px tall) is smaller than another brand's logo in this creative (${m}px tall). Our logo must not be smaller than other logos: enlarge it to at least ${m}px tall (proportions locked), or reduce the other logo.` });
+        p && p.push({ name: 'Logo height vs other logos', value: `ICICI ${logoH}px · other ${m}px`, ref: 'ICICI ≥ others', ok: u.metrics.lowRes ? 'warn' : 'fail' });
+      } else p && p.push({ name: 'Logo height vs other logos', value: others.length ? `ICICI ${logoH}px · others ≤ ${Math.max(...others.map(o => o.h))}px` : 'no other logo found (size not checked)', ref: 'ICICI ≥ others', ok: 'pass' });
     }
   }
 
@@ -791,7 +856,7 @@ ICICICheck.setRef({"wordAspect":8.814285714285715,"grid":[0,0,0,0.042,0.143,0.04
 'use strict';
 const C = ICICICheck, MAX = 2400;
 const CHECKS = [
-  ['Proportion','Not stretched'],['Artwork','Artwork / font'],['Symbol','"i" symbol'],['Glow','Glow around "i"'],['Colour','Colours'],['Gradient','Gradient'],['Border','No white border'],['Shape','Square corners'],['Spacing','Equal spacing'],['Band height','Band ≥ other banks'],
+  ['Proportion','Not stretched'],['Artwork','Artwork / font'],['Symbol','"i" symbol'],['Glow','Glow around "i"'],['Colour','Colours'],['Gradient','Gradient'],['Border','No white border'],['Shape','Square corners'],['Spacing','Equal spacing'],['Logo size','Logo ≥ other logos'],
   ['Grid','Padding / grid'],['Divider','Divider'],['Offer text','Offer text'],['T&C','T&Cs apply'],['Placement','Not cut off'],
   ['Clear space','Clear space'],['Contrast','Background contrast']];
 const STRIP_ONLY = new Set(['Divider','Offer text','T&C']);
